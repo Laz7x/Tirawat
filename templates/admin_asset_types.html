@@ -1,0 +1,343 @@
+{% extends "base.html" %}
+{% block title %}จัดการหมวดหมู่ Asset (Enterprise v6.3.2){% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<style>
+    :root {
+        --dash-primary: #6366f1;
+        --dash-radius: 16px;
+        --dash-bg: #f8fafc;
+        --dash-card-bg: #ffffff;
+        --dash-border: #e2e8f0;
+    }
+    [data-bs-theme="dark"] {
+        --dash-bg: #0f172a;
+        --dash-card-bg: #1e293b;
+        --dash-border: #334155;
+    }
+    body { background-color: var(--dash-bg); color: var(--bs-body-color); transition: all 0.4s ease; }
+
+    .accordion-item {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border) !important;
+        border-radius: var(--dash-radius) !important;
+        margin-bottom: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+    .accordion-button {
+        background-color: var(--dash-card-bg);
+        color: var(--bs-body-color);
+        font-weight: 700;
+        padding: 1.25rem 1.5rem;
+    }
+    .accordion-button:not(.collapsed) {
+        background-color: var(--bs-primary-bg-subtle);
+        color: var(--dash-primary);
+    }
+    .sub-table thead th {
+        background-color: var(--dash-bg);
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        color: var(--bs-secondary-color);
+        border: none;
+    }
+    .badge-code {
+        font-family: 'JetBrains Mono', monospace;
+        background: var(--dash-bg);
+        color: var(--dash-primary);
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+    }
+    .glass-card {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border);
+    }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-5 animate__animated animate__fadeInDown">
+        <div>
+            <h2 class="fw-bold m-0 text-body"><i class="fas fa-boxes me-2 text-primary"></i>โครงสร้างหมวดหมู่</h2>
+            <p class="text-muted m-0 mt-1">จัดการแก้ไขหรือลบหมวดหมู่หลักและรายการย่อย</p>
+        </div>
+        <div class="d-flex gap-2">
+            <button class="btn btn-primary rounded-pill px-4 shadow-sm fw-bold" onclick="openMainTypeModal()">
+                <i class="fas fa-plus-circle me-2"></i>เพิ่มหมวดหลัก
+            </button>
+            <a href="{{ url_for('admin_settings') }}" class="btn btn-outline-secondary rounded-pill px-4 shadow-sm">
+                <i class="fas fa-arrow-left me-1"></i> กลับ
+            </a>
+        </div>
+    </div>
+
+    <div class="accordion category-accordion animate__animated animate__fadeInUp" id="assetAccordion">
+        {% for main in asset_types %}
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ main.Code }}">
+                    <div class="d-flex justify-content-between align-items-center w-100 me-3">
+                        <div>
+                            <span class="badge-code me-2">{{ main.Code }}</span>
+                            <span>{{ main.Name }}</span>
+                        </div>
+                        <span class="badge bg-secondary-subtle text-secondary rounded-pill fw-normal" style="font-size: 0.7rem;">
+                            {{ sub_types|selectattr('MainCode', 'equalto', main.Code)|list|length }} รายการย่อย
+                        </span>
+                    </div>
+                </button>
+            </h2>
+            <div id="collapse{{ main.Code }}" class="accordion-collapse collapse" data-bs-parent="#assetAccordion">
+                <div class="accordion-body p-0">
+                    <div class="p-3 bg-light bg-opacity-10 border-bottom d-flex gap-2">
+                        <button class="btn btn-sm btn-primary rounded-pill px-3" onclick="openSubTypeModal('{{ main.Code }}', '{{ main.Name }}')">
+                            <i class="fas fa-plus me-1"></i> เพิ่มรายการย่อย
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="openEditMainModal('{{ main.Code }}', '{{ main.Name }}')">
+                            <i class="fas fa-edit me-1"></i> แก้ไขชื่อหมวดหลัก
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="deleteMainType('{{ main.Code }}', '{{ main.Name }}')">
+                            <i class="fas fa-trash-alt me-1"></i> ลบหมวดหลัก
+                        </button>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="table sub-table table-hover align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">รหัสย่อย</th>
+                                    <th>ชื่อรายการย่อย</th>
+                                    <th class="text-center" style="width: 150px;">จัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% set ns = namespace(has_sub=false) %}
+                                {% for sub in sub_types %}
+                                    {% if sub.MainCode == main.Code %}
+                                        <tr>
+                                            <td class="ps-4"><code class="text-secondary">{{ sub.SubCode }}</code></td>
+                                            <td><span class="fw-semibold text-body">{{ sub.SubName }}</span></td>
+                                            <td class="text-center">
+                                                <div class="d-flex justify-content-center gap-2">
+                                                    <button class="btn btn-link text-warning p-0 shadow-none" onclick="openEditSubModal('{{ sub.SubCode }}', '{{ sub.SubName }}')">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-link text-danger p-0 shadow-none" onclick="deleteSubType('{{ sub.SubCode }}')">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% set ns.has_sub = true %}
+                                    {% endif %}
+                                {% endfor %}
+                                {% if not ns.has_sub %}
+                                <tr><td colspan="3" class="text-center py-4 text-muted small italic">ยังไม่มีรายการย่อย</td></tr>
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="modal fade" id="mainTypeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 px-4 pt-4"><h5 class="fw-bold m-0">เพิ่มหมวดหมู่หลัก</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body px-4 pb-4">
+                <input type="text" id="main_name_input" class="form-control form-control-lg border-2 rounded-3 text-body bg-transparent" placeholder="ระบุชื่อหมวดหมู่หลัก...">
+                <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold mt-4" onclick="saveMainType()">บันทึก</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editMainModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 px-4 pt-4"><h5 class="fw-bold m-0">แก้ไขหมวดหลัก: <span id="edit_main_code_display" class="text-warning"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body px-4 pb-4">
+                <input type="hidden" id="edit_main_code">
+                <label class="small fw-bold text-muted mb-2">ชื่อใหม่</label>
+                <input type="text" id="edit_main_name" class="form-control form-control-lg border-2 rounded-3 text-body bg-transparent">
+                <button class="btn btn-warning w-100 rounded-pill py-3 fw-bold mt-4" onclick="updateMainType()">อัปเดตข้อมูล</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="subTypeModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 px-4 pt-4"><h5 class="fw-bold m-0">เพิ่มย่อยใน: <span id="display_main_name" class="text-primary"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body px-4 pb-4">
+                <input type="hidden" id="modal_main_code">
+                <input type="text" id="sub_name_input" class="form-control form-control-lg border-2 rounded-3 text-body bg-transparent" placeholder="ระบุชื่อรายการย่อย...">
+                <button class="btn btn-primary w-100 rounded-pill py-3 fw-bold mt-4" onclick="saveSubType()">บันทึกรายการ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editSubModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content glass-card border-0 shadow-lg" style="border-radius: 20px;">
+            <div class="modal-header border-0 px-4 pt-4"><h5 class="fw-bold m-0">แก้ไขรายการย่อย: <span id="edit_sub_code_display" class="text-warning"></span></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body px-4 pb-4">
+                <input type="hidden" id="edit_sub_code">
+                <label class="small fw-bold text-muted mb-2">ชื่อใหม่</label>
+                <input type="text" id="edit_sub_name" class="form-control form-control-lg border-2 rounded-3 text-body bg-transparent">
+                <button class="btn btn-warning w-100 rounded-pill py-3 fw-bold mt-4" onclick="updateSubType()">อัปเดตรายการ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    const bsModal = (id) => bootstrap.Modal.getOrCreateInstance(document.getElementById(id));
+    
+    // ฟังก์ชันช่วยสำหรับการแจ้งเตือน Success และ Error แบบมาตรฐาน
+    const notifySuccess = (msg) => Swal.fire({ icon: 'success', title: 'สำเร็จ', text: msg, timer: 1500, showConfirmButton: false }).then(() => location.reload());
+    const notifyError = (msg) => Swal.fire({ icon: 'error', title: 'ผิดพลาด', text: msg });
+    const showLoading = (msg = 'กำลังบันทึก...') => Swal.fire({ title: msg, allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+    // --- 🎯 Management: Main Categories ---
+    function openMainTypeModal() { $('#main_name_input').val(''); bsModal('mainTypeModal').show(); }
+    
+    async function saveMainType() {
+        const name = $('#main_name_input').val().trim();
+        if(!name) return Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อหมวดหมู่', 'warning');
+        
+        showLoading();
+        try {
+            const res = await fetch('/api/manage/save-asset-type', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ main_name: name })
+            });
+            const data = await res.json();
+            if(data.success) notifySuccess(data.message);
+            else notifyError(data.error);
+        } catch (e) { notifyError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'); }
+    }
+
+    function openEditMainModal(code, name) {
+        $('#edit_main_code').val(code);
+        $('#edit_main_code_display').text(code);
+        $('#edit_main_name').val(name);
+        bsModal('editMainModal').show();
+    }
+
+    async function updateMainType() {
+        const code = $('#edit_main_code').val();
+        const name = $('#edit_main_name').val().trim();
+        if (!name) return Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อใหม่', 'warning');
+
+        showLoading();
+        try {
+            const res = await fetch(`/api/manage/update-asset-type/${code}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name })
+            });
+            const data = await res.json();
+            if (data.success) notifySuccess(data.message);
+            else notifyError(data.error);
+        } catch (e) { notifyError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'); }
+    }
+
+    async function deleteMainType(code, name) {
+        const res = await Swal.fire({ 
+            title: 'ยืนยันการลบ?', 
+            text: `ต้องการลบหมวดหมู่ "${name}" และข้อมูลย่อยทั้งหมด?`, 
+            icon: 'warning', 
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444'
+        });
+        if (res.isConfirmed) {
+            showLoading('กำลังลบข้อมูล...');
+            try {
+                const del = await fetch(`/api/manage/delete-asset-type/${code}`, { method: 'POST' });
+                const data = await del.json();
+                if(data.success) notifySuccess(data.message);
+                else notifyError(data.error);
+            } catch (e) { notifyError('เซิร์ฟเวอร์ขัดข้อง'); }
+        }
+    }
+
+    // --- 🎯 Management: Sub Categories ---
+    function openSubTypeModal(mainCode, mainName) {
+        $('#modal_main_code').val(mainCode);
+        $('#display_main_name').text(mainName);
+        $('#sub_name_input').val(''); 
+        bsModal('subTypeModal').show();
+    }
+
+    async function saveSubType() {
+        const mainCode = $('#modal_main_code').val();
+        const name = $('#sub_name_input').val().trim();
+        if(!name) return Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อรายการย่อย', 'warning');
+        
+        showLoading();
+        try {
+            const res = await fetch('/api/manage/save-asset-subtype', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ main_code: mainCode, sub_name: name })
+            });
+            const data = await res.json();
+            if(data.success) notifySuccess(data.message);
+            else notifyError(data.error);
+        } catch (e) { notifyError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'); }
+    }
+
+    function openEditSubModal(code, name) {
+        $('#edit_sub_code').val(code);
+        $('#edit_sub_code_display').text(code);
+        $('#edit_sub_name').val(name);
+        bsModal('editSubModal').show();
+    }
+
+    async function updateSubType() {
+        const code = $('#edit_sub_code').val();
+        const name = $('#edit_sub_name').val().trim();
+        if (!name) return Swal.fire('แจ้งเตือน', 'กรุณาระบุชื่อใหม่', 'warning');
+
+        showLoading();
+        try {
+            const res = await fetch(`/api/manage/update-asset-subtype/${code}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name })
+            });
+            const result = await res.json();
+            if (res.ok && result.success) notifySuccess(result.message);
+            else notifyError(result.error);
+        } catch (e) { notifyError('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้'); }
+    }
+
+    async function deleteSubType(code) {
+        const res = await Swal.fire({ title: 'ลบรายการย่อย?', text: `ต้องการลบรหัส ${code}?`, icon: 'warning', showCancelButton: true });
+        if (res.isConfirmed) {
+            showLoading('กำลังลบข้อมูล...');
+            try {
+                const del = await fetch(`/api/manage/delete-asset-subtype/${code}`, { method: 'POST' });
+                const data = await del.json();
+                if(data.success) notifySuccess(data.message);
+                else notifyError(data.error);
+            } catch (e) { notifyError('เซิร์ฟเวอร์ขัดข้อง'); }
+        }
+    }
+</script>
+{% endblock %}

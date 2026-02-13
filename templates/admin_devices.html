@@ -1,0 +1,962 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - ระบบจัดการพัสดุ (Enterprise Ultimate v6.3.2){% endblock %}
+
+{% block content %}
+<!-- 
+    ========================================================================================
+    PROJECT: ENTERPRISE BORROW SYSTEM (INDUSTRIAL GRADE)
+    MODULE: MASTER INVENTORY CONTROL DASHBOARD
+    VERSION: 6.3.2 (DUAL-PAGINATION & RESTRICTED STATUS REFINED)
+    DESCRIPTION: ศูนย์กลางการบริหารจัดการคลังพัสดุระดับองค์กร พร้อมระบบ Dual-Pagination และสถานะล็อกอัจฉริยะ
+    ========================================================================================
+-->
+
+<!-- [1] EXTERNAL RESOURCES & LIBRARIES -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- [2] ADVANCED CSS ARCHITECTURE -->
+<style>
+    /* -----------------------------------------
+        💎 DESIGN TOKENS & SYSTEM VARIABLES
+       ----------------------------------------- */
+    :root {
+        --dash-primary: #6366f1;
+        --dash-primary-dark: #4f46e5;
+        --dash-success: #10b981;
+        --dash-danger: #ef4444;
+        --dash-warning: #f59e0b;
+        --dash-info: #0ea5e9;
+        
+        --dash-transition: 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        --dash-radius: 24px;
+        --dash-input-h: 42px; /* Compact Size */
+        
+        --dash-bg: #f8fafc;
+        --dash-card-bg: rgba(255, 255, 255, 0.8);
+        --dash-header-bg: #f1f5f9;
+        --dash-text-main: #1e293b;
+        --dash-text-muted: #64748b;
+        --dash-border: rgba(226, 232, 240, 0.8);
+        --dash-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
+        --dash-input-bg: #ffffff;
+        --dash-table-hover: rgba(99, 102, 241, 0.03);
+
+        --mgmt-btn-bg: #ffffff;
+        --mgmt-btn-hover: #f1f5f9;
+        --mgmt-edit-icon: #6366f1;
+        --mgmt-delete-icon: #ef4444;
+        --mgmt-border: #e2e8f0;
+
+        --s2-bg: #ffffff;
+        --s2-text: #1e293b;
+        --s2-border: #e2e8f0;
+        --s2-highlight: #6366f1;
+    }
+
+    [data-bs-theme="dark"] {
+        --dash-bg: #0f172a;
+        --dash-card-bg: rgba(30, 41, 59, 0.8);
+        --dash-header-bg: #1e293b;
+        --dash-text-main: #f8fafc;
+        --dash-text-muted: #94a3b8;
+        --dash-border: rgba(255, 255, 255, 0.05);
+        --dash-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+        --dash-input-bg: #1e293b;
+        --dash-table-hover: rgba(255, 255, 255, 0.02);
+
+        --mgmt-btn-bg: #334155;
+        --mgmt-btn-hover: #475569;
+        --mgmt-edit-icon: #818cf8;
+        --mgmt-delete-icon: #f87171;
+        --mgmt-border: rgba(255, 255, 255, 0.1);
+
+        --s2-bg: #1e293b;
+        --s2-text: #f8fafc;
+        --s2-border: rgba(255, 255, 255, 0.1);
+        --s2-dropdown-bg: #1e293b;
+        --s2-highlight: #6366f1;
+    }
+
+    body {
+        background-color: var(--dash-bg);
+        color: var(--dash-text-main);
+        min-height: 100vh;
+        font-family: 'Inter', 'Sarabun', -apple-system, sans-serif;
+        overflow-x: hidden;
+        transition: background-color 0.4s ease;
+    }
+
+    .glass-effect { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+    #mainContentArea { padding: 3rem 0 8rem; }
+
+    .dashboard-card {
+        background-color: var(--dash-card-bg);
+        border: 1px solid var(--dash-border);
+        border-radius: var(--dash-radius);
+        box-shadow: var(--dash-shadow);
+        transition: transform 0.4s var(--dash-transition);
+        overflow: hidden;
+    }
+
+    .summary-card {
+        border-radius: var(--dash-radius);
+        cursor: pointer;
+        transition: all 0.3s var(--dash-transition);
+        border: 2.5px solid transparent !important;
+        background: var(--dash-card-bg);
+        position: relative;
+    }
+    .summary-card:hover { transform: translateY(-8px); box-shadow: 0 15px 35px rgba(0,0,0,0.1); }
+    .summary-card.active { border-color: var(--dash-primary) !important; background-color: rgba(99, 102, 241, 0.1); }
+
+    .stat-icon-wrap {
+        width: 60px; height: 60px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 18px; margin-bottom: 1.25rem; font-size: 1.6rem;
+    }
+
+    /* 📊 TABLE DESIGN */
+    .table-container {
+        background: var(--dash-card-bg);
+        border-radius: var(--dash-radius);
+        border: 1px solid var(--dash-border);
+        margin-top: 1rem;
+        box-shadow: var(--dash-shadow);
+    }
+
+    .custom-table thead th {
+        background-color: var(--dash-header-bg);
+        padding: 1.25rem 1rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        font-size: 0.7rem;
+        letter-spacing: 0.12em;
+        border-bottom: 2px solid var(--dash-border);
+        color: var(--dash-text-muted);
+    }
+
+    .device-row { transition: background 0.2s ease; border-bottom: 1px solid var(--dash-border); }
+    .device-row:hover { background-color: var(--dash-table-hover); }
+
+    .img-preview-box {
+        width: 64px; height: 64px; border-radius: 16px;
+        background: #ffffff; border: 2px solid var(--dash-border);
+        padding: 4px; display: flex; align-items: center; justify-content: center;
+        cursor: zoom-in; transition: all 0.3s ease;
+    }
+    .img-preview-box:hover { transform: scale(1.1) rotate(3deg); }
+    .img-preview-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    .mgmt-box {
+        display: inline-flex;
+        background-color: var(--mgmt-btn-bg);
+        border: 1.5px solid var(--mgmt-border);
+        border-radius: 14px;
+        overflow: hidden;
+        transition: var(--dash-transition);
+    }
+
+    .action-btn {
+        background: transparent; border: none; padding: 10px 16px;
+        transition: all 0.2s ease; display: flex; align-items: center; justify-content: center;
+    }
+    .action-edit { color: var(--mgmt-edit-icon); }
+    .action-delete { color: var(--mgmt-delete-icon); border-left: 1.5px solid var(--mgmt-border) !important; }
+    .action-btn:hover { background-color: var(--mgmt-btn-hover); transform: scale(1.1); }
+
+    /* 🖼️ IMAGE PREVIEW OVERLAY */
+    .edit-img-preview-wrapper {
+        position: relative;
+        width: 100%; height: 250px;
+        background-color: var(--dash-header-bg);
+        border-radius: 24px; border: 2px dashed var(--dash-border);
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        overflow: hidden; cursor: pointer;
+    }
+    .edit-img-preview-wrapper img { max-height: 100%; max-width: 100%; object-fit: contain; z-index: 1; }
+    .edit-img-preview-wrapper .overlay {
+        position: absolute; inset: 0; background: rgba(99, 102, 241, 0.45);
+        display: flex !important; align-items: center !important; justify-content: center !important;
+        opacity: 0; transition: all 0.4s ease; backdrop-filter: blur(6px); z-index: 10;
+    }
+    .edit-img-preview-wrapper:hover .overlay { opacity: 1; }
+    .edit-img-preview-wrapper .overlay i { color: #ffffff; font-size: 3rem; }
+
+    /* 🏷️ STATUS BADGES */
+    .status-badge {
+        padding: 9px 16px; border-radius: 50px; font-weight: 800; font-size: 0.72rem;
+        display: inline-flex; align-items: center; gap: 8px; border: 1.5px solid transparent;
+    }
+    .dot-pro { width: 9px; height: 9px; border-radius: 50%; }
+
+/* 🎨 กำหนด Variables สำหรับการสลับโหมด (ใส่ไว้ใน :root หรือบล็อกสไตล์ของคุณ) */
+    :root {
+        --dash-input-h: 45px; /* ปรับความสูงตามต้องการ */
+    }
+
+    /* 💎 COMPACT SELECT2 - ปรับปรุงใหม่ */
+    .select2-container--bootstrap-5 .select2-selection {
+        background-color: var(--bs-body-bg) !important; /* ใช้ตัวแปรของ Bootstrap เพื่อรองรับ Dark Mode */
+        border: 1px solid var(--bs-border-color) !important;
+        color: var(--bs-body-color) !important;
+        height: var(--dash-input-h) !important;
+        min-height: var(--dash-input-h) !important;
+        border-radius: 10px !important;
+        transition: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        display: flex !important; 
+        align-items: center !important;
+    }
+
+    /* จัดการข้อความที่เลือก (Rendered Text) */
+    .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: var(--bs-body-color) !important;
+        line-height: normal !important;
+        padding-left: 12px !important;
+        font-size: 0.9rem;
+        font-weight: 500;
+        width: 100%;
+        text-align: left;
+    }
+
+    /* จัดการปุ่มลูกศร (Arrow) */
+    .select2-container--bootstrap-5 .select2-selection--single .select2-selection__arrow {
+        height: 100% !important;
+        top: 0 !important;
+        right: 10px !important;
+        display: flex;
+        align-items: center;
+    }
+
+    /* เอฟเฟกต์ตอน Focus (กดเลือก) */
+    .select2-container--bootstrap-5.select2-container--focus .select2-selection {
+        border-color: var(--bs-primary) !important;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25) !important;
+    }
+
+    /* 🌑 ปรับแต่ง Dropdown ตอนอยู่ในโหมดมืด (Dark Mode Support) */
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown {
+        background-color: var(--bs-tertiary-bg);
+        color: var(--bs-body-color);
+        border-color: var(--bs-border-color);
+    }
+
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+        background-color: var(--bs-primary);
+        color: #fff;
+    }
+
+    /* 🔔 NOTIFICATIONS */
+    .toast-container { position: fixed; top: 25px; right: 25px; z-index: 10000; }
+    .toast-premium {
+        background-color: var(--dash-card-bg); backdrop-filter: blur(10px);
+        color: var(--dash-text-main); min-width: 340px; border-radius: 20px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.2); border: 1px solid var(--dash-border);
+        margin-bottom: 15px; overflow: hidden; animation: slideInRight 0.5s ease forwards;
+    }
+    .toast-p-header { padding: 14px 18px; font-weight: 800; font-size: 0.85rem; display: flex; align-items: center; border-bottom: 1px solid var(--dash-border); }
+    .toast-p-body { padding: 16px 18px; font-size: 0.95rem; font-weight: 500; }
+
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* 🔄 SPA ENGINE */
+    .view-section { display: none; }
+    .view-section.active { display: block; animation: fadeInUpPro 0.5s var(--dash-transition) forwards; }
+    @keyframes fadeInUpPro { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* PAGINATION */
+    .pagination .page-link { border: none; background: transparent; color: var(--dash-text-muted); font-weight: 700; border-radius: 10px; margin: 0 2px; }
+    .pagination .page-item.active .page-link { background: var(--dash-primary); color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.35); }
+</style>
+
+<!-- [3] ROLE SECURITY PROTECTION -->
+{% if session.role != 3 %}
+<div class="container py-5 mt-5">
+    <div class="dashboard-card text-center p-5 glass-effect animate__animated animate__fadeInUp">
+        <div class="mb-4 text-danger opacity-25"><i class="fas fa-shield-virus fa-8x"></i></div>
+        <h1 class="fw-bold mb-3">ACCESS RESTRICTED</h1>
+        <p class="text-muted fs-5">ขออภัย คุณไม่ได้รับอนุญาตให้เข้าถึงโมดูลคลังพัสดุส่วนกลางในฐานะผู้ดูแลระบบ</p>
+        <div class="mt-5">
+            <a href="{{ url_for('index') }}" class="btn btn-primary btn-lg rounded-pill px-5 shadow-lg fw-bold">
+                <i class="fas fa-home me-2"></i> กลับสู่หน้าหลัก
+            </a>
+        </div>
+    </div>
+</div>
+{% else %}
+
+<!-- [4] DATA BRIDGE -->
+<div id="devices-data-bridge" 
+     data-devices='{{ devices | tojson | safe }}' 
+     data-types='{{ asset_types | tojson | safe }}'
+     style="display: none;"></div>
+
+<!-- 🔔 NOTIFICATION HUB -->
+<div class="toast-container" id="mainToastHub"></div>
+
+<div id="mainContentArea">
+    <div class="container-fluid px-4 px-lg-5">
+        
+        <!-- [5] VIEW: INVENTORY MASTER LIST -->
+        <div id="mainInventorySection" class="view-section active">
+            
+            <div class="row align-items-center mb-5">
+                <div class="col-md-8">
+                    <h1 class="fw-bold m-0 text-primary d-flex align-items-center">
+                        <i class="fas fa-warehouse me-3"></i>
+                        <span>ศูนย์บริหารจัดการคลังพัสดุ</span>
+                    </h1>
+                    <p class="text-muted m-0 mt-1 fs-6">ระบบควบคุมทรัพยากรส่วนกลางและตรวจสอบสถานะแบบเรียลไทม์ (Enterprise v6.3.2)</p>
+                </div>
+                <div class="col-md-4 text-md-end mt-4 mt-md-0">
+                    <button class="btn btn-primary btn-lg rounded-pill px-4 shadow-lg fw-bold border-0" onclick="Dashboard.transitionTo('add')">
+                        <i class="fas fa-plus-circle me-2"></i> ลงทะเบียนพัสดุใหม่
+                    </button>
+                    <button class="btn btn-outline-secondary btn-lg rounded-pill px-3 ms-2 shadow-sm" onclick="location.reload()" title="รีโหลดข้อมูล">
+                        <i class="fas fa-sync-alt"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- ANALYTICS SUMMARY -->
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-3">
+                    <div class="card summary-card active glass-effect" data-filter-status="all">
+                        <div class="card-body p-4">
+                            <div class="stat-icon-wrap bg-primary bg-opacity-10 text-primary"><i class="fas fa-cubes"></i></div>
+                            <h3 class="fw-bold mb-1 text-body" id="stat-total-val">0</h3>
+                            <div class="text-muted small fw-bold text-uppercase">จำนวนรวม</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card summary-card glass-effect" data-filter-status="available">
+                        <div class="card-body p-4">
+                            <div class="stat-icon-wrap bg-success bg-opacity-10 text-success"><i class="fas fa-check-circle"></i></div>
+                            <h3 class="fw-bold mb-1 text-success" id="stat-available-val">0</h3>
+                            <div class="text-muted small fw-bold text-uppercase">พร้อมใช้</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card summary-card glass-effect" data-filter-status="borrowed">
+                        <div class="card-body p-4">
+                            <div class="stat-icon-wrap bg-warning bg-opacity-10 text-warning"><i class="fas fa-handshake"></i></div>
+                            <h3 class="fw-bold mb-1 text-warning" id="stat-borrowed-val">0</h3>
+                            <div class="text-muted small fw-bold text-uppercase">ถูกยืม/รออนุมัติ</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="card summary-card glass-effect" data-filter-status="maintenance">
+                        <div class="card-body p-4">
+                            <div class="stat-icon-wrap bg-danger bg-opacity-10 text-danger"><i class="fas fa-tools"></i></div>
+                            <h3 class="fw-bold mb-1 text-danger" id="stat-repair-val">0</h3>
+                            <div class="text-muted small fw-bold text-uppercase">ส่งซ่อม</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SEARCH & FILTERS -->
+            <div class="dashboard-card mb-4 border-0 glass-effect shadow-lg">
+                <div class="card-header bg-transparent border-0 py-4 px-4 d-flex flex-wrap align-items-center gap-3">
+                    <div class="flex-grow-1" style="min-width: 320px;">
+                        <div class="input-group bg-body-tertiary rounded-pill border px-3">
+                            <span class="input-group-text bg-transparent border-0 text-muted"><i class="fas fa-search"></i></span>
+                            <input type="text" id="searchInput" class="form-control bg-transparent border-0 shadow-none py-2" placeholder="ค้นหาชื่อ, รุ่น, แบรนด์ หรือเลขทะเบียน...">
+                        </div>
+                    </div>
+                    <div style="min-width: 200px;">
+                        <select id="filterType" class="form-select select2-filter">
+                            <option value="all">ทุกหมวดหมู่หลัก</option>
+                            {% for t in asset_types %}
+                            <option value="{{ t.Name }}" data-code="{{ t.Code }}">{{ t.Name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div id="subTypeFilterWrapper" style="display: none; min-width: 200px;">
+                        <select id="filterSubType" class="form-select select2-filter">
+                            <option value="all">ทุกหมวดหมู่ย่อย</option>
+                        </select>
+                    </div>
+                    <!-- [TOP PAGINATION] -->
+                    <div class="ms-auto d-none d-lg-block" id="paginationTop"></div>
+                </div>
+                <div class="px-4 py-3 border-top bg-body-tertiary d-flex justify-content-between align-items-center">
+                    <div class="small text-muted fw-bold">กรองข้อมูล: <span id="filterStatusText" class="text-primary">ทั้งหมด</span></div>
+                    <div class="d-flex gap-4">
+                        <a href="javascript:void(0)" class="text-decoration-none small text-success fw-bold" onclick="Dashboard.exportToCSV()">
+                            <i class="fas fa-file-csv me-1"></i> Export (CSV)
+                        </a>
+                        <a href="javascript:void(0)" class="text-decoration-none small text-danger fw-bold" onclick="Dashboard.resetFilters()">
+                            <i class="fas fa-undo me-1"></i> ล้างตัวกรอง
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INVENTORY MASTER TABLE -->
+            <div class="table-container border-0 glass-effect">
+                <div class="table-responsive">
+                    <table class="table custom-table table-hover align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th class="ps-4" style="width: 100px;">ภาพพัสดุ</th>
+                                <th>พัสดุ / รุ่น / ยี่ห้อ</th>
+                                <th>เลขทะเบียน</th>
+                                <th>Serial Number</th>
+                                <th class="text-center">คลัง</th>
+                                <th class="text-center">สถานะ</th>
+                                <th class="text-center pe-4" style="width: 140px;">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody">
+                            <!-- JS Renders here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div class="card-footer bg-transparent py-4 px-4 border-top">
+                    <div class="row align-items-center">
+                        <div class="col-md-6 text-center text-md-start mb-3 mb-md-0">
+                            <span class="text-muted fw-bold small" id="paginationSummary"></span>
+                        </div>
+                        <div class="col-md-6 d-flex justify-content-center justify-content-md-end">
+                            <nav id="paginationBottom"></nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [6] VIEW: REGISTER DEVICE FORM -->
+        <div id="addDeviceSection" class="view-section">
+            <div class="row justify-content-center">
+                <div class="col-xl-10">
+                    <div class="d-flex justify-content-between align-items-center mb-5">
+                        <div>
+                            <h1 class="fw-bold m-0 text-success"><i class="fas fa-plus-circle me-3"></i>ลงทะเบียนอุปกรณ์ใหม่</h1>
+                            <p class="text-muted m-0 mt-2 fs-6">กรอกข้อมูลพัสดุเพื่อจัดเก็บเข้าฐานข้อมูลส่วนกลาง</p>
+                        </div>
+                        <button class="btn btn-outline-secondary rounded-pill px-4 fw-bold shadow-sm" onclick="Dashboard.transitionTo('list')">
+                            <i class="fas fa-arrow-left me-2"></i> กลับสู่รายการ
+                        </button>
+                    </div>
+
+                    <div class="dashboard-card shadow-lg p-5 glass-effect">
+                        <form id="deviceRegForm" action="/admin/add_device" method="POST" enctype="multipart/form-data">
+                            <div class="row g-4">
+                                <div class="col-12 border-bottom pb-3">
+                                    <h5 class="fw-bold m-0"><i class="fas fa-tags me-2 text-primary"></i>1. หมวดหมู่และประเภท</h5>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small text-muted">ประเภทหลัก *</label>
+                                    <select name="DeviceType" id="inputMainType" class="form-select select2-init" required>
+                                        <option value="">-- เลือกประเภทหลัก --</option>
+                                        {% for t in asset_types %}
+                                        <option value="{{ t.Name }}" data-code="{{ t.Code }}">{{ t.Name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="col-md-6" id="inputSubTypeWrapper" style="display: none;">
+                                    <label class="form-label fw-bold small text-muted">หมวดหมู่ย่อย</label>
+                                    <select name="AssetSubType" id="inputSubType" class="form-select select2-init">
+                                        <option value="">-- ไม่ระบุ --</option>
+                                    </select>
+                                </div>
+
+                                <div class="col-12 border-bottom pb-3 mt-5">
+                                    <h5 class="fw-bold m-0"><i class="fas fa-id-card me-2 text-primary"></i>2. รายละเอียดอุปกรณ์</h5>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small text-muted">ยี่ห้อ (Brand) *</label>
+                                    <input type="text" name="Brand" class="form-control" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold small text-muted">ชื่อรุ่น (Model Name) *</label>
+                                    <input type="text" name="ModelName" class="form-control" required>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold small text-muted">เลขทะเบียนพัสดุ</label>
+                                    <input type="text" name="AssetNo" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold small text-muted">Serial Number (S/N)</label>
+                                    <input type="text" name="SerialNumber" class="form-control">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold small text-muted">จำนวนในสต็อก *</label>
+                                    <input type="number" name="Quantity" class="form-control" value="1" min="1" required>
+                                </div>
+
+                                <div class="col-12 border-bottom pb-3 mt-5">
+                                    <h5 class="fw-bold m-0"><i class="fas fa-image me-2 text-primary"></i>3. รูปภาพและบันทึก</h5>
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold small text-muted">รูปภาพพัสดุ</label>
+                                    <input type="file" name="DeviceImage" id="imageInput" class="form-control" accept="image/*">
+                                    <label class="form-label fw-bold small text-muted mt-4">หมายเหตุเพิ่มเติม</label>
+                                    <textarea name="ItemNote" class="form-control" rows="4"></textarea>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="border rounded-4 bg-body-tertiary h-100 d-flex align-items-center justify-content-center overflow-hidden border-dashed" style="min-height: 200px;">
+                                        <img id="imagePreview" src="" class="img-fluid d-none">
+                                        <div id="imagePlaceholder" class="opacity-25 text-center"><i class="fas fa-image fa-5x"></i></div>
+                                    </div>
+                                </div>
+                                <div class="col-12 text-end mt-5 border-top pt-4">
+                                    <button type="submit" class="btn btn-success btn-lg rounded-pill px-5 shadow-lg fw-bold">ยืนยันการลงทะเบียน</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- [7] MODALS HUB -->
+
+<!-- MODAL: ADVANCED EDIT -->
+<div class="modal fade" id="editModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <form id="editForm" class="modal-content border-0 glass-effect" style="border-radius: 35px;">
+            <div class="modal-header bg-primary text-white py-4 px-5 border-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2"></i>ปรับปรุงข้อมูลพัสดุเชิงลึก</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-5">
+                <input type="hidden" name="DeviceID" id="edit-id">
+                <!-- Status Warning for restricted statuses -->
+                <div id="statusAlert" class="alert alert-warning py-3 mb-4 d-none" style="border-radius: 18px; font-size: 0.9rem;">
+                    <i class="fas fa-lock me-2"></i> <b>สถานะถูกล็อก:</b> พัสดุรายการนี้อยู่ระหว่าง "ยืม" หรือ "รอการอนุมัติ" ไม่สามารถเปลี่ยนสถานะได้ชั่วคราว
+                </div>
+                <div class="row g-4">
+                    <div class="col-lg-8">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">หมวดหมู่หลัก *</label>
+                                <select name="DeviceType" id="edit-category" class="form-select select2-modal" required>
+                                    {% for t in asset_types %}
+                                    <option value="{{ t.Name }}" data-code="{{ t.Code }}">{{ t.Name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold small text-muted">หมวดหมู่ย่อย</label>
+                                <select name="AssetSubType" id="edit-subcategory" class="form-select select2-modal">
+                                    <option value="">-- ไม่ระบุ --</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6"><label class="form-label fw-bold small text-muted">ยี่ห้อ (Brand)</label><input name="Brand" id="edit-brand" class="form-control" required></div>
+                            <div class="col-md-6"><label class="form-label fw-bold small text-muted">รุ่น (Model)</label><input name="ModelName" id="edit-model" class="form-control" required></div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold small text-muted">สถานะการใช้งาน</label>
+                                <select name="Status" id="edit-status" class="form-select fw-bold">
+    <option value="Available">พร้อมใช้งาน (Available)</option>
+    <option value="Maintenance">ส่งซ่อม (Maintenance)</option>
+    <option value="Borrowed">ถูกยืม (Borrowed)</option>
+    <option value="Pending Approve Borrowing">รออนุมัติการยืม (Pending)</option>
+</select>
+                            </div>
+                            <div class="col-md-4"><label class="form-label fw-bold small text-muted">จำนวนในคลัง</label><input type="number" name="Quantity" id="edit-qty" class="form-control" min="1" required></div>
+                            <div class="col-md-4"><label class="form-label fw-bold small text-muted">หมายเลขทะเบียน</label><input name="AssetNo" id="edit-asset" class="form-control"></div>
+                            <div class="col-12"><label class="form-label fw-bold small text-muted">หมายเหตุรายละเอียด</label><textarea name="ItemNote" id="edit-note" class="form-control" rows="4"></textarea></div>
+                        </div>
+                    </div>
+                    <div class="col-lg-4 text-center">
+                        <label class="form-label fw-bold small text-muted d-block mb-3">รูปภาพปัจจุบัน</label>
+                        <div class="edit-img-preview-wrapper mb-4 bg-white shadow-sm" onclick="Dashboard.triggerLightbox()">
+                            <img id="edit-current-img" src="" class="rounded-3">
+                            <div class="overlay"><i class="fas fa-search-plus"></i></div>
+                        </div>
+                        <input type="file" name="DeviceImage" class="form-control form-control-sm border-primary">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-body-tertiary border-0 py-4 px-5">
+                <button type="button" class="btn btn-secondary rounded-pill px-4 fw-bold" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="submit" id="editSubmitBtn" class="btn btn-primary rounded-pill px-5 shadow-lg fw-bold">บันทึกการเปลี่ยนแปลง</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div class="modal fade" id="lightboxModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content bg-transparent border-0 text-center">
+            <div class="modal-body p-0 position-relative">
+                <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-4" data-bs-dismiss="modal" style="scale: 1.5; z-index: 10;"></button>
+                <img id="lightboxImg" src="" class="img-fluid rounded-4 shadow-2xl animate__animated animate__zoomIn" style="max-height: 90vh; border: 6px solid white;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- [8] JAVASCRIPT MASTER ENGINE -->
+<script>
+/**
+ * 🚀 ENTERPRISE MASTER CONTROLLER v6.3.2
+ */
+const Dashboard = (function() {
+    let state = {
+        allDevices: [],
+        filteredDevices: [],
+        currentPage: 1,
+        itemsPerPage: 15,
+        activeStatus: 'all',
+        isAsyncLock: false
+    };
+
+    const PATH = "/static/uploads/";
+    const PLACEHOLDER = "{{ url_for('static', filename='images/device-placeholder.png') }}";
+
+    function init() {
+        bootstrapData();
+        setupPlugins();
+        bindEvents();
+        updateStats();
+        renderTable(true);
+        console.info("Master Dashboard v6.3.2 Ready.");
+    }
+
+    function bootstrapData() {
+        const bridge = document.getElementById('devices-data-bridge');
+        if (bridge) {
+            state.allDevices = JSON.parse(bridge.dataset.devices || "[]");
+            state.filteredDevices = [...state.allDevices];
+        }
+    }
+
+    function setupPlugins() {
+        $('.select2-init, .select2-filter').select2({ theme: 'bootstrap-5', width: '100%' });
+        $('.select2-modal').select2({ theme: 'bootstrap-5', width: '100%', dropdownParent: $('#editModal') });
+    }
+
+    function bindEvents() {
+        $('#searchInput').on('input', Dashboard.debounce(() => applyFilters(), 300));
+        
+        $('#filterType').on('change', function() {
+            const code = $(this).find(':selected').data('code');
+            fetchSubTypes(code, '#filterSubType', '#subTypeFilterWrapper', true);
+            applyFilters();
+        });
+
+        $('#filterSubType').on('change', applyFilters);
+
+        $('.summary-card').on('click', function() {
+            $('.summary-card').removeClass('active');
+            $(this).addClass('active');
+            state.activeStatus = $(this).data('filter-status');
+            applyFilters();
+        });
+
+        $('#imageInput').on('change', function() {
+            if (this.files && this.files[0]) {
+                const reader = new FileReader();
+                reader.onload = e => { $('#imagePreview').attr('src', e.target.result).removeClass('d-none'); $('#imagePlaceholder').hide(); };
+                reader.readAsDataURL(this.files[0]);
+            }
+        });
+
+        $('#edit-category').on('change', function() {
+            fetchSubTypes($(this).find(':selected').data('code'), '#edit-subcategory', null, false);
+        });
+    }
+
+    async function fetchSubTypes(code, target, wrapper, isFilter) {
+        const $t = $(target);
+        $t.empty().append(isFilter ? '<option value="all">ทุกหมวดหมู่ย่อย</option>' : '<option value="">-- ไม่ระบุ --</option>');
+        if (!code || code === 'all') { if(wrapper) $(wrapper).hide(); return; }
+        try {
+            const res = await fetch(`/api/asset_subtypes/${code}`);
+            const data = await res.json();
+            if (data.length) {
+                data.forEach(i => $t.append(`<option value="${i.Name}">${i.Name}</option>`));
+                if(wrapper) $(wrapper).show();
+            } else if(wrapper) $(wrapper).hide();
+        } catch(e) {}
+    }
+
+    function applyFilters() {
+        const q = $('#searchInput').val().toLowerCase().trim();
+        const type = $('#filterType').val();
+        const sub = $('#filterSubType').val();
+        const status = state.activeStatus;
+
+        state.filteredDevices = state.allDevices.filter(d => {
+            const matchesSearch = !q || `${d.DeviceName} ${d.ModelName} ${d.Brand} ${d.AssetNo}`.toLowerCase().includes(q);
+            const matchesType = type === 'all' || d.Category === type;
+            const matchesSub = sub === 'all' || !sub || d.AssetSubType === sub;
+            let matchesStatus = status === 'all' || d.Status.toLowerCase().includes(status);
+            if(status === 'borrowed') matchesStatus = d.Status.toLowerCase().includes('borrow') || d.Status.toLowerCase().includes('pending');
+            return matchesSearch && matchesType && matchesSub && matchesStatus;
+        });
+
+        const labels = { 'all': 'ทั้งหมด', 'available': 'พร้อมใช้งาน', 'borrowed': 'ถูกยืม/รออนุมัติ', 'maintenance': 'ส่งซ่อม' };
+        $('#filterStatusText').text(labels[status] || status);
+        state.currentPage = 1;
+        renderTable(false);
+    }
+
+    function updateStats() {
+        const ds = state.allDevices;
+        $('#stat-total-val').text(ds.length);
+        $('#stat-available-val').text(ds.filter(x => x.Status.toLowerCase() === 'available').length);
+        $('#stat-borrowed-val').text(ds.filter(x => x.Status.toLowerCase().includes('borrow') || x.Status.toLowerCase().includes('pending')).length);
+        $('#stat-repair-val').text(ds.filter(x => ['maintenance','repair'].includes(x.Status.toLowerCase())).length);
+    }
+
+    function renderTable(withStagger) {
+        const $b = $('#inventoryTableBody');
+        $b.empty();
+        const start = (state.currentPage - 1) * state.itemsPerPage;
+        const items = state.filteredDevices.slice(start, start + state.itemsPerPage);
+
+        if (!items.length) {
+            $b.append('<tr><td colspan="7" class="text-center py-5 opacity-50"><i class="fas fa-search-minus fa-3x mb-3"></i><br>ไม่พบพัสดุที่ต้องการ</td></tr>');
+            $('#paginationTop, #paginationBottom').empty();
+            return;
+        }
+
+        items.forEach((d, i) => {
+            const img = d.DeviceImage ? PATH + d.DeviceImage : PLACEHOLDER;
+            const anim = withStagger ? `style="animation-delay: ${i*0.05}s"` : '';
+            $b.append(`
+                <tr class="device-row animate__animated animate__fadeInUp" ${anim}>
+                    <td class="ps-4"><div class="img-preview-box shadow-sm" onclick="Dashboard.openLightbox('${img}')"><img src="${img}"></div></td>
+                    <td><div class="fw-bold fs-6">${d.ModelName || d.DeviceName}</div><div class="small text-muted">${d.Brand} | ${d.Category}</div></td>
+                    <td><span class="badge bg-primary bg-opacity-10 text-primary border-primary border-opacity-25 px-2">${d.AssetNo || '-'}</span></td>
+                    <td><span class="small font-monospace text-muted">${d.SerialNumber || '-'}</span></td>
+                    <td class="text-center"><span class="badge bg-body-tertiary text-body border px-2">${d.Quantity}</span></td>
+                    <td class="text-center">${getStatusBadge(d.Status)}</td>
+                    <td class="text-center pe-4">
+                        <div class="mgmt-box shadow-sm">
+                            <button class="action-btn action-edit" onclick="Dashboard.openEditModal('${d.DeviceID}')" title="แก้ไข"><i class="fas fa-edit"></i></button>
+                            <button class="action-btn action-delete" onclick="Dashboard.openDeleteModal('${d.DeviceID}', '${d.ModelName}')" title="ลบ"><i class="fas fa-trash-alt"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `);
+        });
+
+        renderPagination();
+    }
+
+function getStatusBadge(s) {
+        if (!s) return `<span class="status-badge bg-secondary-subtle text-secondary border-secondary border-opacity-25"><div class="dot-pro bg-secondary"></div> ไม่ระบุ</span>`;
+        
+        const st = s.toLowerCase();
+        let c = 'secondary', t = s;
+
+        // 1. สถานะ พร้อมใช้งาน
+        if (st === 'available' || st === 'ready') { 
+            c = 'success'; 
+            t = 'พร้อมใช้งาน'; 
+        } 
+        // 2. สถานะ รออนุมัติ (เช็คคำว่า pending หรือ approve ก่อนคำว่า borrow)
+        else if (st.includes('pending') || st.includes('approve')) { 
+            c = 'info'; 
+            t = 'รออนุมัติการยืม'; 
+        } 
+        // 3. สถานะ ถูกยืม (กรณีอนุมัติแล้ว)
+        else if (st.includes('borrowed') || st === 'borrow') { 
+            c = 'warning'; 
+            t = 'ถูกยืม'; 
+        } 
+        // 4. สถานะ ส่งซ่อม / ไม่พร้อมใช้
+        else if (st.includes('maintenance') || st.includes('repair') || st.includes('broken')) { 
+            c = 'danger'; 
+            t = 'ส่งซ่อม'; 
+        }
+
+        return `<span class="status-badge bg-${c}-subtle text-${c} border-${c} border-opacity-25"><div class="dot-pro bg-${c}"></div> ${t}</span>`;
+    }
+
+    /**
+     * [DUAL PAGINATION ENGINE]
+     */
+    function renderPagination() {
+        const total = state.filteredDevices.length;
+        const pages = Math.ceil(total / state.itemsPerPage);
+        $('#paginationSummary').html(`แสดงพัสดุ <span class="text-primary fw-bold">${total ? ((state.currentPage-1)*state.itemsPerPage)+1 : 0} - ${Math.min(state.currentPage*state.itemsPerPage, total)}</span> จาก <span class="fw-bold">${total}</span>`);
+        
+        const $top = $('#paginationTop').empty();
+        const $bot = $('#paginationBottom').empty();
+        if(pages <= 1) return;
+
+        let h = '<ul class="pagination pagination-sm mb-0">';
+        h += `<li class="page-item ${state.currentPage===1?'disabled':''}"><a class="page-link" href="javascript:void(0)" onclick="Dashboard.goToPage(${state.currentPage-1})"><i class="fas fa-chevron-left"></i></a></li>`;
+        
+        for(let i=1; i<=pages; i++) {
+            if (i === 1 || i === pages || (i >= state.currentPage - 1 && i <= state.currentPage + 1)) {
+                h += `<li class="page-item ${state.currentPage===i?'active':''}"><a class="page-link" href="javascript:void(0)" onclick="Dashboard.goToPage(${i})">${i}</a></li>`;
+            } else if (i === state.currentPage - 2 || i === state.currentPage + 2) {
+                h += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+            }
+        }
+
+        h += `<li class="page-item ${state.currentPage===pages?'disabled':''}"><a class="page-link" href="javascript:void(0)" onclick="Dashboard.goToPage(${state.currentPage+1})"><i class="fas fa-chevron-right"></i></a></li></ul>`;
+        
+        $top.append(h);
+        $bot.append(h);
+    }
+
+    async function openEditModal(id) {
+        if(state.isAsyncLock) return;
+        state.isAsyncLock = true;
+        const $btn = $(`button[onclick*="${id}"]`).html('<i class="fas fa-sync fa-spin"></i>').prop('disabled', true);
+        
+        try {
+            const res = await fetch(`/api/device/${id}`);
+            const d = await res.json();
+            
+            // 1. เติมข้อมูลพื้นฐาน
+            $('#edit-id').val(d.DeviceID);
+            $('#edit-model').val(d.ModelName || d.DeviceName);
+            $('#edit-brand').val(d.Brand);
+            $('#edit-asset').val(d.AssetNo);
+            $('#edit-qty').val(d.Quantity);
+            $('#edit-note').val(d.Notes || "");
+            $('#edit-current-img').attr('src', d.DeviceImage ? PATH + d.DeviceImage : PLACEHOLDER);
+
+            // 2. จัดการสถานะ (Status Selection Logic) 🚩 จุดแก้ไขหลัก
+            const rawStatus = d.Status || 'Available';
+            const curStatusLower = rawStatus.toLowerCase();
+            
+            // ตรวจสอบสถานะที่ถูกล็อก (ยืม หรือ รออนุมัติ)
+            const isRestricted = curStatusLower.includes('borrow') || curStatusLower.includes('pending');
+            
+            const $statusSelect = $('#edit-status');
+            
+            // ค้นหาค่าที่ตรงกันใน Option (แบบไม่สนตัวพิมพ์เล็กใหญ่)
+            let matchValue = "Available"; // default
+            $statusSelect.find('option').each(function() {
+                if ($(this).val().toLowerCase() === curStatusLower) {
+                    matchValue = $(this).val();
+                }
+            });
+
+            // ตั้งค่าสถานะและสลับการล็อก Dropdown
+            $statusSelect.val(matchValue).prop('disabled', isRestricted);
+            
+            if(isRestricted) {
+                $('#statusAlert').removeClass('d-none');
+            } else {
+                $('#statusAlert').addClass('d-none');
+            }
+
+            // 3. จัดการหมวดหมู่ (Category & SubType)
+            // ต้องตั้งค่า Value และสั่ง trigger change เพื่อให้ Select2 อัปเดต UI
+            $('#edit-category').val(d.Category).trigger('change');
+            
+            // รอให้ SubType โหลดเสร็จก่อนค่อยเลือกค่า
+            setTimeout(() => {
+                $('#edit-subcategory').val(d.AssetSubType).trigger('change');
+            }, 800);
+
+            // 4. บันทึกข้อมูล (Submit Handler)
+            $('#editForm').off('submit').on('submit', async function(e) {
+                e.preventDefault();
+                $('#editSubmitBtn').html('<i class="fas fa-save fa-spin me-2"></i> กำลังบันทึก...').prop('disabled', true);
+                
+                // ต้องปลดล็อกชั่วคราวก่อนส่ง ไม่งั้นค่า Status จะไม่แนบไปกับ FormData
+                $statusSelect.prop('disabled', false); 
+                
+                try {
+                    const fd = new FormData(this);
+                    const r = await fetch("/admin/update_device", { method: 'POST', body: fd });
+                    const resJson = await r.json();
+                    
+                    if(resJson.success) { 
+                        Notify.push("อัปเดตข้อมูลพัสดุสำเร็จ", "success"); 
+                        setTimeout(() => location.reload(), 1200); 
+                    } else {
+                        Notify.push(resJson.error || "บันทึกล้มเหลว", "danger");
+                        $('#editSubmitBtn').html('บันทึกการเปลี่ยนแปลง').prop('disabled', false);
+                        if(isRestricted) $statusSelect.prop('disabled', true);
+                    }
+                } catch(err) {
+                    Notify.push("เกิดข้อผิดพลาดทางเทคนิค", "danger");
+                    $('#editSubmitBtn').html('บันทึกการเปลี่ยนแปลง').prop('disabled', false);
+                    if(isRestricted) $statusSelect.prop('disabled', true);
+                }
+            });
+
+            new bootstrap.Modal(document.getElementById('editModal')).show();
+        } catch(e) {
+            console.error("Edit Modal Error:", e);
+            Notify.push("ไม่สามารถโหลดข้อมูลได้", "danger");
+        } finally {
+            $btn.html('<i class="fas fa-edit"></i>').prop('disabled', false);
+            state.isAsyncLock = false;
+        }
+    }
+
+    return {
+        init,
+        debounce: (f, w) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f.apply(this, a), w); }; },
+        transitionTo: (v) => {
+            const $l = $('#mainInventorySection'), $a = $('#addDeviceSection');
+            if(v==='add') { $l.fadeOut(250, () => $a.fadeIn(350).addClass('active')); }
+            else { $a.fadeOut(250, () => $l.fadeIn(350).addClass('active')); Dashboard.renderTable(false); }
+            window.scrollTo({top: 0, behavior:'smooth'});
+        },
+        goToPage: (p) => { state.currentPage=p; renderTable(false); window.scrollTo({top: 400, behavior:'smooth'}); },
+        openEditModal,
+        openDeleteModal: (id, name) => {
+            Swal.fire({ 
+                title: 'ยืนยันการลบพัสดุ?', 
+                text: `คุณต้องการลบ "${name}" ใช่หรือไม่? ข้อมูลนี้จะไม่สามารถกู้คืนได้`, 
+                icon: 'warning', 
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                confirmButtonText: 'ลบข้อมูล',
+                cancelButtonText: 'ยกเลิก'
+            }).then(r => {
+                if(r.isConfirmed) {
+                    const f = document.createElement('form'); f.method='POST'; f.action=`/admin/delete_device/${id}`; document.body.appendChild(f); f.submit();
+                }
+            });
+        },
+        openLightbox: (url) => { $('#lightboxImg').attr('src', url); new bootstrap.Modal(document.getElementById('lightboxModal')).show(); },
+        triggerLightbox: () => { const src = $('#edit-current-img').attr('src'); if(src !== PLACEHOLDER) Dashboard.openLightbox(src); },
+        exportToCSV: () => {
+            let csv = "\uFEFFID,ชื่อพัสดุ/รุ่น,ยี่ห้อ,เลขทะเบียน,จำนวน,สถานะ\n";
+            state.filteredDevices.forEach(d => { csv += `"${d.DeviceID}","${d.ModelName}","${d.Brand}","${d.AssetNo || '-'}","${d.Quantity}","${d.Status}"\n`; });
+            const b = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const l = document.createElement("a"); l.href = URL.createObjectURL(b); l.download = `Inventory_Export_${new Date().getTime()}.csv`; l.click();
+            Notify.push("ส่งออกข้อมูลสำเร็จ", "success");
+        },
+        resetFilters: () => { $('#searchInput').val(""); $('#filterType').val("all").trigger('change'); state.activeStatus='all'; applyFilters(); }
+    };
+})();
+
+const Notify = {
+    push: (m, t='success') => {
+        const h = `
+            <div class="toast-premium animate__animated animate__fadeInRight shadow-lg">
+                <div class="toast-p-header ${t==='success'?'text-bg-success':'text-bg-danger'} text-white">
+                    <i class="fas ${t==='success'?'fa-check-circle':'fa-exclamation-triangle'} me-2"></i>
+                    <strong class="me-auto">ระบบจัดการคลัง</strong>
+                </div>
+                <div class="toast-p-body">${m}</div>
+            </div>`;
+        const $t = $(h).appendTo('#mainToastHub');
+        setTimeout(() => $t.addClass('animate__fadeOutRight').fadeOut(600, () => $t.remove()), 4500);
+    }
+};
+
+$(document).ready(() => Dashboard.init());
+</script>
+
+{% endif %}
+{% endblock %}

@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+{% block title %}ลงทะเบียนพนักงานใหม่ (Enterprise v6.3.2){% endblock %}
+
+{% block content %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+<style>
+    /* --- 🎨 Theme Adaptive Variables --- */
+    :root { 
+        --input-height: 40px; 
+        --input-font-size: 0.9rem; 
+    }
+
+    /* ✅ Select2 Theme Adaptability - รองรับการสลับโหมดอัตโนมัติ */
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection {
+        background-color: #2b3035 !important;
+        color: #ffffff !important;
+        border-color: #495057 !important;
+    }
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown {
+        background-color: #212529 !important;
+        border-color: var(--bs-primary) !important;
+        color: #ffffff !important;
+        box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+    }
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+        background-color: #0d6efd !important;
+    }
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+        color: #ffffff !important;
+    }
+
+    /* 🔘 Buttons */
+    .btn-back-main { 
+        background-color: var(--bs-secondary-bg); 
+        border: 1px solid var(--bs-border-color); 
+        color: var(--bs-body-color); 
+        border-radius: 12px; padding: 8px 18px; 
+        font-weight: 600; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s; text-decoration: none; 
+    }
+    .btn-back-main:hover { background-color: var(--bs-tertiary-bg); transform: translateY(-2px); color: var(--bs-primary); }
+
+    .btn-save-custom { background-color: #198754; color: #fff; border: none; font-weight: 600; border-radius: 10px; padding: 12px 35px; transition: 0.3s; }
+    .btn-save-custom:hover { background-color: #157347; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(25, 135, 84, 0.3); }
+
+    .btn-reset-custom {
+        background-color: transparent;
+        border: 1px solid #dc3545;
+        color: #dc3545;
+        font-weight: 600;
+        border-radius: 10px; padding: 12px 35px;
+        transition: 0.3s;
+    }
+    .btn-reset-custom:hover { background-color: #dc3545; color: #fff; transform: translateY(-2px); }
+
+    /* 📄 Card Styling */
+    .register-card { border-radius: 24px; border: 1px solid var(--bs-border-color-translucent); box-shadow: 0 15px 35px rgba(0,0,0,0.1); background-color: var(--bs-body-bg); overflow: hidden; }
+    .card-header-gradient { background: linear-gradient(45deg, #198754, #28a745); color: white; padding: 25px; }
+    
+    .form-control, .form-select {
+        background-color: var(--bs-tertiary-bg);
+        border-color: var(--bs-border-color);
+        color: var(--bs-body-color);
+        border-radius: 10px;
+    }
+    .form-control:focus { background-color: var(--bs-body-bg); border-color: var(--bs-primary); }
+    
+    label { font-size: 0.8rem; letter-spacing: 0.05em; margin-bottom: 5px; }
+</style>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-5 animate__animated animate__fadeInDown">
+        <div>
+            <h2 class="fw-bold m-0 text-body">
+                <i class="fas fa-user-plus me-2 text-success"></i>ลงทะเบียนพนักงานใหม่
+            </h2>
+            <p class="text-muted m-0 mt-1">ระบบลงทะเบียนอัจฉริยะ (รวมตำแหน่งงานจากรหัสแผนกที่ซ้ำกันอัตโนมัติ)</p>
+        </div>
+        <a href="{{ url_for('admin_settings') }}" class="btn-back-main shadow-sm">
+            <i class="fas fa-arrow-left me-2"></i> กลับหน้าตั้งค่า
+        </a>
+    </div>
+
+    <div class="card register-card mx-auto animate__animated animate__fadeInUp" style="max-width: 850px;">
+        <div class="card-header card-header-gradient text-center border-0">
+            <h5 class="m-0 fw-bold"><i class="fas fa-edit me-2"></i>รายละเอียดข้อมูลพนักงาน</h5>
+            <p class="small m-0 opacity-75 mt-1">กรุณากรอกข้อมูลให้ครบถ้วนเพื่อสร้างบัญชีผู้ใช้งานในระบบ</p>
+        </div>
+        
+        <div class="card-body p-5">
+            <form id="registerForm" novalidate>
+                <div class="row g-4">
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">ชื่อ - นามสกุล *</label>
+                        <input class="form-control" name="fullname" id="fullname" placeholder="ระบุชื่อและนามสกุล" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">รหัสพนักงาน *</label>
+                        <input class="form-control" name="employeecode" id="employeecode" placeholder="เช่น EMP001" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">รหัสผ่านสำหรับใช้งาน *</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control border-end-0" name="password" id="passwordField" placeholder="6 ตัวอักษรขึ้นไป" required>
+                            <span class="input-group-text bg-tertiary border-start-0" id="togglePassword" style="cursor: pointer;">
+                                <i class="fas fa-eye text-muted"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">ระดับสิทธิ์การใช้งาน *</label>
+                        <select class="form-select select2-init" name="role" id="role" required>
+                            <option value="" selected disabled>เลือกสิทธิ์...</option>
+                            <option value="1">พนักงาน (User)</option>
+                            <option value="2">HR (ฝ่ายบุคคล)</option>
+                            <option value="3">Admin (ผู้ดูแลระบบ)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">อีเมลองค์กร</label>
+                        <input type="email" class="form-control" name="email" id="email" required placeholder="example@company.com">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">เบอร์โทรศัพท์ติดต่อ</label>
+                        <input type="text" class="form-control phone-mask" name="phone" id="phone" maxlength="10" placeholder="0XXXXXXXXX" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">แผนก / ฝ่ายงาน *</label>
+                        <select class="form-select select2-init" name="department" id="departmentRegister" required>
+                            <option value="" selected disabled>กำลังโหลดแผนก...</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="fw-bold text-muted text-uppercase">ตำแหน่งงาน *</label>
+                        <select class="form-select select2-init" name="position" id="positionRegister" required disabled>
+                            <option value="">โปรดเลือกแผนกก่อน</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="text-center mt-5 border-top pt-4">
+                    <button type="reset" class="btn-reset-custom me-3 shadow-sm">
+                        <i class="fas fa-undo-alt me-2"></i> ล้างข้อมูล
+                    </button>
+                    <button type="submit" class="btn-save-custom shadow-lg">
+                        <i class="fas fa-check-circle me-2"></i> ยืนยันการลงทะเบียน
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+    let DEPT_LIST = []; 
+
+    $(document).ready(function() {
+        $('.select2-init').select2({ theme: 'bootstrap-5', width: '100%' });
+
+        fetchDepartments();
+
+        // 🎯 LOGIC: เมื่อเลือกแผนก
+        $('#departmentRegister').on('change', function() {
+            const selectedDeptName = $(this).val();
+            const $posSelect = $('#positionRegister');
+            $posSelect.empty().append('<option value="">-- เลือกตำแหน่งงาน --</option>');
+            
+            // 1. กรองทุกรายการใน DEPT_LIST ที่มี "ชื่อแผนก" ตรงกัน (เพื่อรวมตำแหน่งจากหลายรหัสแผนก)
+            const filteredDepts = DEPT_LIST.filter(d => d.name === selectedDeptName);
+            
+            // 2. ดึงตำแหน่งงานทั้งหมดมารวมกันใน Array เดียว
+            let aggregatedPositions = [];
+            filteredDepts.forEach(dept => {
+                if (dept.positions && Array.isArray(dept.positions)) {
+                    aggregatedPositions = aggregatedPositions.concat(dept.positions);
+                }
+            });
+
+            // 3. กำจัดชื่อตำแหน่งที่ซ้ำกัน (Unique Positions) และเรียงลำดับ
+            const uniquePositions = [...new Set(aggregatedPositions.map(p => p.trim()))].sort();
+
+            // 4. แสดงผลใน Dropdown ตำแหน่งงาน
+            if (uniquePositions.length > 0) {
+                uniquePositions.forEach(p => {
+                    $posSelect.append(`<option value="${p}">${p}</option>`);
+                });
+                $posSelect.prop('disabled', false);
+            } else {
+                $posSelect.prop('disabled', true);
+            }
+            $posSelect.trigger('change.select2');
+        });
+
+        async function fetchDepartments() {
+            try {
+                // ดึงข้อมูลดิบจาก API (อาจมีชื่อแผนกซ้ำแต่คนละรหัส)
+                const res = await fetch('/api/manage/departments'); 
+                DEPT_LIST = await res.json();
+                
+                const $deptSelect = $('#departmentRegister');
+                $deptSelect.empty().append('<option value="" selected disabled>-- เลือกแผนก --</option>');
+                
+                // 🚩 LOGIC: กรองให้เหลือชื่อแผนกเพียงชื่อเดียวสำหรับ Dropdown (Unique Names)
+                const uniqueDeptNames = [...new Set(DEPT_LIST.map(d => d.name))].sort();
+                
+                uniqueDeptNames.forEach(name => {
+                    $deptSelect.append(`<option value="${name}">${name}</option>`);
+                });
+            } catch (e) {
+                showToast("❌ ไม่สามารถโหลดข้อมูลแผนกได้", "danger");
+            }
+        }
+
+        // จัดการเปิด/ปิดรหัสผ่าน
+        $('#togglePassword').click(function() {
+            const field = $('#passwordField');
+            field.attr('type', field.attr('type') === 'password' ? 'text' : 'password');
+            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
+        });
+
+        // จัดการส่งฟอร์ม
+        $('#registerForm').on('submit', async function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this).entries());
+            
+            if(!data.fullname.trim().includes(' ')) {
+                Swal.fire({ icon: 'warning', title: 'ข้อมูลไม่ครบ', text: 'กรุณากรอกทั้งชื่อและนามสกุล' });
+                return;
+            }
+
+            Swal.fire({ title: 'กำลังบันทึกข้อมูล...', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); }});
+
+            try {
+                const res = await fetch('/register', { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                if(res.ok) {
+                    Swal.fire({ icon: 'success', title: 'สำเร็จ!', text: result.message, timer: 1500, showConfirmButton: false })
+                    .then(() => { window.location.href = "{{ url_for('admin_user_info') }}"; });
+                } else {
+                    Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาด', text: result.message });
+                }
+            } catch(e) { 
+                Swal.fire({ icon: 'error', title: 'ล้มเหลว', text: 'ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้' }); 
+            }
+        });
+
+        // จำกัดให้กรอกเฉพาะตัวเลขในช่องเบอร์โทร
+        $('.phone-mask').on('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+    });
+
+    function showToast(msg, type = 'success') {
+        const id = 't-' + Date.now();
+        const html = `
+            <div class="toast show border-0 mb-2 shadow animate__animated animate__fadeInRight" id="${id}" role="alert">
+                <div class="toast-header text-bg-${type} text-white border-0">
+                    <strong class="me-auto"><i class="fas fa-info-circle me-2"></i>แจ้งเตือนระบบ</strong>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                </div>
+                <div class="toast-body" style="font-size: 0.85rem;">${msg}</div>
+            </div>`;
+        if (!$('.toast-container').length) $('body').append('<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999"></div>');
+        $('.toast-container').append(html);
+        setTimeout(() => { $(`#${id}`).fadeOut(() => $(`#${id}`).remove()); }, 4000);
+    }
+</script>
+{% endblock %}

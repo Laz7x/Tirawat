@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Assets{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h3>จัดการคลัง (Assets)</h3>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, msg in messages %}
+        <div class="alert alert-{{ 'success' if category=='success' else ('danger' if category=='danger' else 'info') }} alert-dismissible fade show" role="alert">
+          {{ msg }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
+  <!-- Add new asset -->
+  <form class="row g-2 mb-3" method="post" action="/assets/add">
+    <div class="col"><input class="form-control" name="asset_name" placeholder="ชื่ออุปกรณ์" required></div>
+    <div class="col"><input class="form-control" name="brand" placeholder="Brand"></div>
+    <div class="col"><input class="form-control" name="model" placeholder="Model"></div>
+    <div class="col"><input class="form-control" name="quantity" placeholder="Quantity" type="number" value="1" min="1"></div>
+    <div class="col-auto"><button class="btn btn-success">เพิ่ม</button></div>
+  </form>
+
+  <!-- Assets table -->
+  <table class="table table-bordered table-striped">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Brand</th>
+        <th>Model</th>
+        <th>Serial</th>
+        <th>Qty</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for a in assets %}
+      <tr>
+        <td>{{ a.AssetID }}</td>
+        <td>{{ a.AssetName }}</td>
+        <td>{{ a.Brand }}</td>
+        <td>{{ a.Model }}</td>
+        <td>{{ a.SerialNumber }}</td>
+        <td>{{ a.Quantity }}</td>
+        <td>{{ a.Status }}</td>
+        <td>
+          <!-- Edit (inline or modal) -->
+          <form method="post" action="/assets/edit/{{ a.AssetID }}" style="display:inline">
+            <button class="btn btn-sm btn-primary">แก้ไข</button>
+          </form>
+
+          <!-- Delete -->
+          <form method="post" action="/assets/delete/{{ a.AssetID }}" onsubmit="return confirm('ลบอุปกรณ์ ใช่หรือไม่?')" style="display:inline">
+            <button class="btn btn-sm btn-danger">ลบ</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

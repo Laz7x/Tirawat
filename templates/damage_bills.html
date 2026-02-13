@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Damage Bills{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h3>บิลค่าเสียหาย</h3>
+
+  <table class="table table-bordered table-striped">
+    <thead>
+      <tr>
+        <th>BillID</th>
+        <th>พนักงาน</th>
+        <th>อุปกรณ์</th>
+        <th>ราคา</th>
+        <th>การตัดสินใจ</th>
+        <th>สถานะการชำระ</th>
+        <th>จัดการ</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for b in bills %}
+      <tr>
+        <td>{{ b.BillID }}</td>
+        <td>{{ b.FullName }}</td>
+        <td>{{ b.AssetName }}</td>
+        <td>{{ b.PriceEstimate }}</td>
+        <td>{{ b.Decision or '-' }}</td>
+        <td>{{ b.PaymentStatus or '-' }}</td>
+        <td>
+          <form method="post" action="/damage_bills/update/{{ b.BillID }}">
+            <input type="number" name="price" placeholder="ราคา" class="form-control mb-1" value="{{ b.PriceEstimate or '' }}" required>
+            
+            <select name="decision" class="form-select mb-1">
+              <option value="ซ่อม" {% if b.Decision=='ซ่อม' %}selected{% endif %}>ซ่อม</option>
+              <option value="ไม่ซ่อม" {% if b.Decision=='ไม่ซ่อม' %}selected{% endif %}>ไม่ซ่อม</option>
+            </select>
+            
+            <select name="payment_type" class="form-select mb-1">
+              <option value="ผ่อนชำระ" {% if b.PaymentType=='ผ่อนชำระ' %}selected{% endif %}>ผ่อนชำระ</option>
+              <option value="ชำระทั้งหมด" {% if b.PaymentType=='ชำระทั้งหมด' %}selected{% endif %}>ชำระทั้งหมด</option>
+            </select>
+            
+            <select name="payment_status" class="form-select mb-1">
+              <option value="รอชำระ" {% if b.PaymentStatus=='รอชำระ' %}selected{% endif %}>รอชำระ</option>
+              <option value="ชำระแล้ว" {% if b.PaymentStatus=='ชำระแล้ว' %}selected{% endif %}>ชำระแล้ว</option>
+            </select>
+            
+            <button class="btn btn-sm btn-primary w-100">บันทึก</button>
+          </form>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="7" class="text-center">ไม่มีบิลค่าเสียหาย</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

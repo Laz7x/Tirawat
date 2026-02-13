@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+{% block title %}จัดการผู้ใช้ (Admin){% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+{% if session.role != 3 %}
+<div class="alert alert-danger text-center py-3 shadow-sm">
+    <i class="fas fa-exclamation-circle me-2"></i> ❌ ไม่มีสิทธิ์เข้าถึงหน้านี้
+</div>
+{% else %}
+
+<style>
+    /* 🛑 Layout & Animation */
+    #mainContentArea {
+        min-height: calc(100vh - 150px); 
+        display: flex;
+        flex-direction: column;
+        justify-content: center; 
+        align-items: center; 
+        padding: 20px;
+        transition: all 0.5s ease-in-out; 
+    }
+
+    #mainContentArea.content-visible {
+        justify-content: flex-start; 
+        min-height: auto; 
+    }
+
+    /* 🎨 Info Cards Styling */
+    .info-card {
+        padding: 25px 15px; 
+        min-height: 160px; 
+        border-radius: 15px;
+        background-color: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color-translucent);
+        transition: all 0.3s ease-in-out;
+        cursor: pointer;
+        height: 100%; 
+        user-select: none; 
+    }
+
+    .info-card:hover {
+        transform: translateY(-5px); 
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .info-card.active {
+        border: 2px solid var(--bs-primary);
+        box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.2);
+    }
+
+    .info-icon { font-size: 3.2rem; margin-bottom: 12px; }
+    .card-title-text { font-weight: 700; font-size: 1.15rem; color: var(--bs-body-color); }
+    
+    /* 📦 Content Sections */
+    .content-section {
+        display: none;
+        opacity: 0;
+        max-height: 0;
+        overflow: hidden;
+        transition: opacity 0.5s ease 0.3s, max-height 0.6s ease;
+        width: 100%; 
+    }
+
+    .content-section.show {
+        display: block;
+        opacity: 1;
+        max-height: 8000px; 
+        overflow: visible;
+    }
+
+    /* 🎨 Select2 Bootstrap 5 Dark/Light Mode Fix */
+    .select2-container--bootstrap-5 .select2-selection {
+        border: 1px solid var(--bs-border-color);
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+    }
+    .select2-container--bootstrap-5 .select2-dropdown {
+        background-color: var(--bs-body-bg);
+        border-color: var(--bs-border-color);
+        color: var(--bs-body-color);
+    }
+    .select2-container--bootstrap-5 .select2-results__option--highlighted {
+        background-color: var(--bs-primary) !important;
+    }
+    /* แก้ปัญหาเลเยอร์ Dropdown ของ Select2 ให้ลอยเหนือ Modal */
+.select2-container--open {
+    z-index: 9999999 !important;
+}
+
+.select2-container--bootstrap-5 .select2-dropdown {
+    z-index: 9999999 !important;
+}
+/* ========================== 
+   ✨ Button & Action Styles 
+   ========================== */
+
+/* ปุ่มแก้ไข/ดูข้อมูล (Outline Blue) */
+.btn-outline-primary-custom {
+    background-color: transparent;
+    border: 1px solid var(--primary-color);
+    color: var(--primary-color);
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    transition: all 0.3s ease, transform 0.2s ease;
+}
+
+.btn-outline-primary-custom:hover {
+    background-color: var(--primary-color);
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(51, 153, 255, 0.3);
+}
+
+/* ปุ่มลบ/อันตราย (Outline Red) */
+.btn-outline-danger-custom {
+    background-color: transparent;
+    border: 1px solid #ff4c4c;
+    color: #ff4c4c;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 0.85rem;
+    transition: all 0.3s ease, transform 0.2s ease;
+}
+
+.btn-outline-danger-custom:hover {
+    background-color: #ff4c4c;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(255, 76, 76, 0.3);
+}
+
+/* ปุ่มบันทึก/ตกลง (Solid Blue) */
+.btn-save-custom {
+    background-color: var(--primary-color);
+    color: #fff;
+    border: none;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 8px 25px;
+    transition: all 0.3s ease;
+}
+
+.btn-save-custom:hover {
+    background-color: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(38, 115, 204, 0.4);
+    color: #fff;
+}
+
+/* ปุ่มยกเลิก/ล้างค่า (Solid Grey) */
+.btn-light-custom {
+    background-color: #e9ecef;
+    color: #495057;
+    border: none;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 8px 25px;
+    transition: all 0.3s ease;
+}
+
+.btn-light-custom:hover {
+    background-color: #dee2e6;
+    transform: translateY(-1px);
+}
+
+/* อนิเมชั่นปุ่มเมื่อกด (Active State) */
+.btn-outline-primary-custom:active, 
+.btn-outline-danger-custom:active, 
+.btn-save-custom:active {
+    transform: scale(0.95);
+}
+</style>
+
+<div id="mainContentArea" onclick="clearSelection(event)">
+
+    <div class="row g-4 mb-5 justify-content-center w-100" id="cardRow">
+        <div class="col-12 col-md-4 col-lg-2">
+            <div class="info-card text-center" id="card-userInfo" onclick="toggleDisplay('userInfo'); event.stopPropagation();">
+                <div class="info-icon text-primary"><i class="fas fa-id-card"></i></div>
+                <div class="card-title-text">ข้อมูล User</div>
+                <div class="small text-muted mt-1">ดูและแก้ไขพนักงาน</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-2">
+            <div class="info-card text-center" id="card-register" onclick="toggleDisplay('register'); event.stopPropagation();">
+                <div class="info-icon text-success"><i class="fas fa-user-plus"></i></div>
+                <div class="card-title-text">เพิ่มพนักงาน</div>
+                <div class="small text-muted mt-1">ลงทะเบียนพนักงานใหม่</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-2">
+            <div class="info-card text-center" id="card-department" onclick="toggleDisplay('department'); event.stopPropagation();">
+                <div class="info-icon text-warning"><i class="fas fa-sitemap"></i></div>
+                <div class="card-title-text">แผนก</div>
+                <div class="small text-muted mt-1">แยกตามสังกัด</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-2">
+            <div class="info-card text-center" onclick="event.stopPropagation(); showToast('ระบบประเภท Asset กำลังพัฒนา', 'info');">
+                <div class="info-icon text-info"><i class="fas fa-boxes"></i></div>
+                <div class="card-title-text">ประเภท Asset</div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-2">
+            <div class="info-card text-center" onclick="event.stopPropagation(); showToast('ระบบข้อมูล Asset กำลังพัฒนา', 'info');">
+                <div class="info-icon text-danger"><i class="fas fa-desktop"></i></div>
+                <div class="card-title-text">ข้อมูล Asset</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="userInfoSection" class="content-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h4 class="fw-bold m-0"><i class="fas fa-users-cog me-2"></i>บัญชีผู้ใช้งานในระบบ</h4>
+            <div class="col-md-4">
+                <input type="text" id="userSearchInput" class="form-control shadow-sm" placeholder="🔍 ค้นหา (ชื่อ, รหัส, อีเมล, แผนก)">
+            </div>
+        </div>
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th><th>ชื่อ-นามสกุล / รหัส</th><th>อีเมล / เบอร์</th><th>แผนก / ตำแหน่ง</th><th>สิทธิ์</th><th>จัดการ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="userTableBody">
+                        {% for u in users %}
+                        <tr data-user-id="{{ u.UserID }}">
+                            <td>{{ u.UserID }}</td>
+                            <td><strong>{{ u.FullName }}</strong><div class="small text-muted">{{ u.EmployeeCode }}</div></td>
+                            <td>{{ u.Email }}<br><small class="text-muted">{{ u.Phone or '-' }}</small></td>
+                            <td>{{ u.Department or '-' }}<br><small class="text-secondary">{{ u.Position or '-' }}</small></td>
+                            <td>
+                                {% set badge_class = 'danger' if u.Role == 3 else ('info' if u.Role == 2 else 'secondary') %}
+                                <span class="badge bg-{{ badge_class }}">{{ u.RoleName }}</span>
+                            </td>
+                            <td>
+                                <button class="btn-save-custom btn-sm py-1 px-3 me-1" onclick="openEditUserModal('{{ u.UserID }}')">
+                                    <i class="fas fa-edit me-1"></i>แก้ไข
+                                </button>
+                                <button class="btn-outline-danger-custom btn-sm py-1 px-3" onclick="showDeleteConfirm('{{ u.UserID }}','{{ u.FullName }}')">
+                                    <i class="fas fa-trash me-1"></i>ลบ
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div id="registerUserSection" class="content-section">
+        <div class="card shadow-lg border-0 mx-auto" style="max-width: 900px;">
+            <div class="card-header bg-success text-white py-3">
+                <h5 class="m-0 fw-bold"><i class="fas fa-user-plus me-2"></i>เพิ่มพนักงานใหม่</h5>
+            </div>
+            <div class="card-body p-4">
+                <form id="registerForm" novalidate>
+                    <div class="row g-3">
+                        <div class="col-md-6"><label class="form-label fw-bold">ชื่อ-นามสกุล</label><input class="form-control" name="fullname" required></div>
+                        <div class="col-md-6"><label class="form-label fw-bold">รหัสพนักงาน</label><input class="form-control" name="employeecode" required></div>
+                        <div class="col-md-6 position-relative">
+                            <label class="form-label fw-bold">รหัสผ่าน</label>
+                            <input type="password" class="form-control" name="password" id="passwordField" required>
+                            <span id="togglePassword" style="position: absolute; right: 20px; top: 38px; cursor: pointer;"><i class="fas fa-eye"></i></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">ระดับสิทธิ์</label>
+                            <select class="form-select select2-init" name="role" required>
+                                <option value="1">พนักงาน (User)</option><option value="2">HR</option><option value="3">Admin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6"><label class="form-label fw-bold">อีเมลองค์กร</label><input type="email" class="form-control" name="email" required placeholder="@gmail.com"></div>
+                        <div class="col-md-6"><label class="form-label fw-bold">เบอร์โทรศัพท์</label><input type="text" class="form-control phone-mask" name="phone" maxlength="10" required></div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">แผนก</label>
+                            <select class="form-select select2-init" name="department" id="departmentRegister" required>
+                                <option value="" selected disabled>เลือกแผนก</option>
+                                <option value="IT">ฝ่ายไอที (IT)</option>
+                                <option value="Marketing">ฝ่ายการตลาด (Marketing)</option>
+                                <option value="Accounting">ฝ่ายบัญชีและการเงิน (Accounting)</option>
+                                <option value="HR">ฝ่ายทรัพยากรบุคคล (HR)</option>
+                                <option value="Sales">ฝ่ายขาย (Sales)</option>
+                                <option value="Support">ฝ่ายบริการลูกค้า (Support)</option>
+                                <option value="Operation">ฝ่ายปฏิบัติการ (Operation)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">ตำแหน่งงาน</label>
+                            <select class="form-select select2-init" name="position" id="positionRegister" required disabled>
+                                <option value="">เลือกตำแหน่ง</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="text-end mt-4">
+                        <button type="reset" class="btn-light-custom px-4 me-2">ล้างค่า</button>
+                        <button type="submit" class="btn-save-custom px-5">
+                            <i class="fas fa-save me-2"></i>บันทึกพนักงาน
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="departmentSection" class="content-section">
+        <h4 class="fw-bold mb-4"><i class="fas fa-sitemap me-2"></i>แยกรายชื่อตามโครงสร้างองค์กร</h4>
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body row g-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">แผนก</label>
+                    <select class="form-select select2-init" id="filterDepartment">
+                        <option value="" selected disabled>-- เลือกแผนก --</option>
+                        <option value="IT">ฝ่ายไอที (IT)</option>
+                        <option value="Marketing">ฝ่ายการตลาด (Marketing)</option>
+                        <option value="Accounting">ฝ่ายบัญชีและการเงิน (Accounting)</option>
+                        <option value="HR">ฝ่ายทรัพยากรบุคคล (HR)</option>
+                        <option value="Sales">ฝ่ายขาย (Sales)</option>
+                        <option value="Support">ฝ่ายบริการลูกค้า (Support)</option>
+                        <option value="Operation">ฝ่ายปฏิบัติการ (Operation)</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-bold small">ตำแหน่ง</label>
+                    <select class="form-select select2-init" id="filterPosition" disabled><option value="">ทุกตำแหน่ง</option></select>
+                </div>
+            </div>
+        </div>
+        <div class="card shadow-sm border-0 table-responsive">
+            <table class="table table-hover mb-0">
+                <thead class="table-dark">
+                    <tr><th>ID</th><th>ชื่อ-นามสกุล</th><th>ตำแหน่ง</th><th>สิทธิ์</th></tr>
+                </thead>
+                <tbody id="deptTableBody">
+                    <tr><td colspan="4" class="text-center py-4 text-muted">กรุณาเลือกแผนก</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+</div>
+
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form id="editUserForm" class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="editUserTitle">แก้ไขข้อมูลพนักงาน</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" name="UserID" id="editUserID">
+                <div class="row g-3">
+                    <div class="col-md-6"><label class="form-label">ชื่อ-นามสกุล</label><input class="form-control" name="fullname" id="editFullName" required></div>
+                    <div class="col-md-6"><label class="form-label">รหัสพนักงาน</label><input class="form-control" name="employeecode" id="editEmployeeCode" required></div>
+                    <div class="col-md-6"><label class="form-label">อีเมล</label><input type="email" class="form-control" name="email" id="editEmail" required></div>
+                    <div class="col-md-6"><label class="form-label">เบอร์โทรศัพท์</label><input type="text" class="form-control phone-mask" name="phone" id="editPhone" required maxlength="10"></div>
+                    <div class="col-md-6">
+                        <label class="form-label">แผนก</label>
+                        <select class="form-select select2-modal" name="department" id="editDepartment" required>
+                            <option value="IT">ฝ่ายไอที (IT)</option><option value="Marketing">ฝ่ายการตลาด (Marketing)</option>
+                            <option value="Accounting">ฝ่ายบัญชีและการเงิน (Accounting)</option><option value="HR">ฝ่ายทรัพยากรบุคคล (HR)</option>
+                            <option value="Sales">ฝ่ายขาย (Sales)</option><option value="Support">ฝ่ายบริการลูกค้า (Support)</option>
+                            <option value="Operation">ฝ่ายปฏิบัติการ (Operation)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">ตำแหน่ง</label>
+                        <select class="form-select select2-modal" name="position" id="editPosition" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">สิทธิ์</label>
+                        <select class="form-select select2-modal" name="role" id="editRole" required>
+                            <option value="1">พนักงาน</option><option value="2">HR</option><option value="3">Admin</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 position-relative">
+                        <label class="form-label text-primary">เปลี่ยนรหัสผ่าน (ว่างไว้ถ้าไม่เปลี่ยน)</label>
+                        <input type="password" class="form-control" name="new_password" id="editNewPassword" minlength="6">
+                        <span id="toggleEditPassword" style="position: absolute; right: 20px; top: 38px; cursor: pointer;"><i class="fas fa-eye"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-3">
+                <button type="button" class="btn-light-custom px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="submit" class="btn-save-custom px-4">
+                    <i class="fas fa-check-circle me-2"></i>บันทึกการแก้ไข
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white py-3">
+                <h5 class="modal-title fw-bold">ยืนยันการลบ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <p class="fs-5">คุณต้องการลบพนักงาน <strong id="deleteUserName" class="text-danger"></strong> ใช่หรือไม่?</p>
+                <small class="text-muted">ID: <span id="deleteUserIdConfirm"></span></small>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-light-custom px-4" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn-outline-danger-custom px-4" id="confirmDeleteUserBtn">
+                    <i class="fas fa-user-times me-2"></i>ยืนยันการลบ
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+const POSITION_OPTIONS = {
+    IT: ["Programmer", "System Analyst", "Network Engineer", "IT Support", "Database Administrator"],
+    Marketing: ["Marketing Officer", "Content Creator", "SEO Specialist", "Graphic Designer", "Marketing Manager"],
+    Accounting: ["Accountant", "Financial Analyst", "Auditor", "Cashier", "Finance Manager"],
+    HR: ["HR Officer", "Recruitment Specialist", "Training Coordinator", "Payroll Officer", "HR Manager"],
+    Sales: ["Sales Representative", "Sales Executive", "Key Account Manager", "Sales Coordinator", "Sales Manager"],
+    Support: ["Customer Service", "Call Center Agent", "Technical Support", "After Sales Support"],
+    Operation: ["Operation Staff", "Logistics Officer", "Procurement Officer", "Warehouse Manager", "Operation Manager"]
+};
+
+let isUserModalOpen = false;
+
+$(document).ready(function() {
+    // 1. Initial Select2
+    $('.select2-init').select2({ theme: 'bootstrap-5', width: '100%' });
+    $('.select2-modal').select2({ theme: 'bootstrap-5', width: '100%', dropdownParent: $('#editUserModal') });
+
+    // 2. Dropdown Change Events
+    $('#departmentRegister').on('change', function() { populatePosition('departmentRegister', 'positionRegister', $(this).val()); });
+    $('#editDepartment').on('change', function() { populatePosition('editDepartment', 'editPosition', $(this).val()); });
+    $('#filterDepartment').on('change', function() { 
+        populatePosition('filterDepartment', 'filterPosition', $(this).val());
+        loadDeptTable($(this).val(), null);
+    });
+    $('#filterPosition').on('change', function() { loadDeptTable($('#filterDepartment').val(), $(this).val()); });
+
+    // 3. Search Main Table
+    $("#userSearchInput").on("keyup", function() {
+        const val = $(this).val().toUpperCase();
+        $("#userTableBody tr").each(function() { $(this).toggle($(this).text().toUpperCase().indexOf(val) > -1); });
+    });
+
+    // 4. Password Toggle
+    const bindToggle = (btn, field) => {
+        $(`#${btn}`).on('click', function() {
+            const f = document.getElementById(field);
+            const isP = f.type === 'password';
+            f.type = isP ? 'text' : 'password';
+            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
+        });
+    };
+    bindToggle('togglePassword', 'passwordField');
+    bindToggle('toggleEditPassword', 'editNewPassword');
+
+    // 5. Phone Input Mask
+    $('.phone-mask').on('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+
+    // 6. Handle Register AJAX
+    $('#registerForm').on('submit', async function(e) {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this).entries());
+        try {
+            const res = await fetch('/register', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+            const result = await res.json();
+            if(res.ok) { showToast("✅ บันทึกสำเร็จ", "success"); setTimeout(() => location.reload(), 1500); }
+            else showToast("❌ " + result.message, "danger");
+        } catch(e) { showToast("❌ เชื่อมต่อเซิร์ฟเวอร์ผิดพลาด", "danger"); }
+    });
+
+    // 7. Handle Edit AJAX
+    $('#editUserForm').on('submit', async function(e) {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(this).entries());
+        try {
+            const res = await fetch('/api/user/update', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+            const json = await res.json();
+            if(json.success) { showToast("✅ อัปเดตข้อมูลสำเร็จ", "success"); setTimeout(() => location.reload(), 1000); }
+            else showToast("❌ " + json.message, "danger");
+        } catch(e) { showToast("❌ อัปเดตล้มเหลว", "danger"); }
+    });
+
+    // 8. Delete logic
+    $('#confirmDeleteUserBtn').on('click', async function() {
+        const id = $(this).data('user-id');
+        try {
+            const res = await fetch(`/api/user/delete/${id}`, { method: 'POST' });
+            const json = await res.json();
+            if(json.success) { showToast("🗑️ ลบข้อมูลเรียบร้อย", "success"); setTimeout(() => location.reload(), 1000); }
+        } catch(e) { showToast("❌ ลบไม่สำเร็จ", "danger"); }
+    });
+});
+
+/* --- CORE FUNCTIONS --- */
+
+function populatePosition(deptId, posId, selectedDept, selectedPos = null) {
+    const $posSelect = $('#' + posId);
+    $posSelect.empty().append('<option value="" disabled selected>เลือกตำแหน่ง</option>');
+    const options = POSITION_OPTIONS[selectedDept] || [];
+    options.forEach(pos => { $posSelect.append(`<option value="${pos}" ${pos === selectedPos ? 'selected' : ''}>${pos}</option>`); });
+    $posSelect.prop('disabled', options.length === 0).trigger('change');
+}
+
+function toggleDisplay(mode) {
+    const sections = { userInfo: $('#userInfoSection'), register: $('#registerUserSection'), department: $('#departmentSection') };
+    $('.content-section').removeClass('show').hide();
+    $('.info-card').removeClass('active');
+    if (sections[mode]) {
+        $('#mainContentArea').addClass('content-visible');
+        sections[mode].show().delay(50).queue(function(next){ $(this).addClass('show'); next(); });
+        $(`#card-${mode}`).addClass('active');
+    }
+}
+
+function clearSelection(event) {
+    if (isUserModalOpen || $(event.target).closest('.info-card, .content-section, .modal, .select2-container').length) return;
+    $('.content-section').removeClass('show').hide();
+    $('.info-card').removeClass('active');
+    $('#mainContentArea').removeClass('content-visible');
+}
+
+async function openEditUserModal(id) {
+    try {
+        const res = await fetch(`/api/user/${id}`);
+        const u = await res.json();
+
+        // 1. เติมข้อมูลพื้นฐานลงในฟอร์ม
+        $('#editUserID').val(u.UserID);
+        $('#editFullName').val(u.FullName);
+        $('#editEmployeeCode').val(u.EmployeeCode);
+        $('#editEmail').val(u.Email);
+        $('#editPhone').val(u.Phone);
+
+        // 2. แสดง Modal
+        const editModalEl = document.getElementById('editUserModal');
+        const modalInstance = new bootstrap.Modal(editModalEl);
+        modalInstance.show();
+
+        // 3. ตั้งค่า Select2 หลังจาก Modal กำลังจะแสดง (แก้บัคการทับซ้อน)
+        $(editModalEl).one('shown.bs.modal', function () {
+            // ประกาศตัวเลือกแผนก
+            $('#editDepartment').select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                dropdownParent: $('#editUserModal') // กำหนดจุดแสดงผล dropdown ให้อยู่ใน modal
+            }).val(u.Department).trigger('change');
+
+            // หน่วงเวลาเล็กน้อยเพื่อให้แผนกโหลดตำแหน่งเสร็จก่อนค่อยตั้งค่าตำแหน่ง
+            setTimeout(() => {
+                populatePosition('editDepartment', 'editPosition', u.Department, u.Position);
+                
+                $('#editPosition').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    dropdownParent: $('#editUserModal')
+                });
+
+                $('#editRole').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    dropdownParent: $('#editUserModal')
+                }).val(u.Role).trigger('change');
+            }, 200);
+        });
+
+    } catch (e) {
+        showToast("❌ โหลดข้อมูลผิดพลาด", "danger");
+        console.error(e);
+    }
+}
+function showDeleteConfirm(id, name) {
+    $('#deleteUserName').text(name);
+    $('#deleteUserIdConfirm').text(id);
+    $('#confirmDeleteUserBtn').data('user-id', id);
+    new bootstrap.Modal(document.getElementById('deleteConfirmModal')).show();
+}
+
+async function loadDeptTable(dept, pos) {
+    const tbody = $('#deptTableBody');
+    tbody.html('<tr><td colspan="4" class="text-center py-4">กำลังโหลด...</td></tr>');
+    try {
+        const params = new URLSearchParams({ department: dept });
+        if(pos) params.append('position', pos);
+        const res = await fetch('/api/users/by-department?' + params.toString());
+        const users = await res.json();
+        tbody.empty();
+        if(!users.length) tbody.append('<tr><td colspan="4" class="text-center py-4">ไม่พบพนักงาน</td></tr>');
+        else users.forEach(u => {
+            tbody.append(`<tr><td>${u.UserID}</td><td>${u.FullName}</td><td>${u.Position}</td><td><span class="badge bg-secondary">${u.RoleName}</span></td></tr>`);
+        });
+    } catch(e) { tbody.html('<tr><td colspan="4" class="text-center text-danger">เกิดข้อผิดพลาด</td></tr>'); }
+}
+
+function showToast(msg, type = 'success') {
+    const id = 't-' + Date.now();
+    const html = `<div class="toast show border-0 mb-2" id="${id}" role="alert"><div class="toast-header text-bg-${type} text-white"><strong class="me-auto">ระบบ</strong><button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button></div><div class="toast-body">${msg}</div></div>`;
+    $('.toast-container').append(html);
+    setTimeout(() => $(`#${id}`).remove(), 4000);
+}
+
+const editModalEl = document.getElementById('editUserModal');
+editModalEl.addEventListener('show.bs.modal', () => isUserModalOpen = true);
+editModalEl.addEventListener('hidden.bs.modal', () => isUserModalOpen = false);
+</script>
+
+{% endif %}
+{% endblock %}

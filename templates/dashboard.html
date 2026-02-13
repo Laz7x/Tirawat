@@ -1,0 +1,2229 @@
+{% extends "base.html" %}
+{% block title %}หน้าหลัก - Borrow System{% endblock %}
+
+{% block content %}
+    <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h3 class="mb-0">สวัสดี {{ session.full_name }}</h3>
+            <div>
+                <!-- <span class="me-3 badge bg-warning text-dark card-clickable" data-type="รออนุมัติยืม">
+                    รออนุมัติยืม: <span class="badge-count">{{ pending_borrow }}</span>
+                </span>
+                <span class="me-3 badge bg-info text-dark card-clickable" data-type="รออนุมัติคืน">
+                    รออนุมัติคืน: <span class="badge-count">{{ pending_return }}</span>
+                </span> -->
+                
+                {% if session.role == 8 %}
+                    <!-- <a href="/admin/devices" 
+                        class="btn-view btn-sm"
+                        style="background-color: var(--bs-primary); color: white; border-color: var(--bs-primary);">
+                        คลัง (Admin)
+                    </a> -->
+                {% else %}
+                    <button class="btn-view btn-sm me-2" 
+                            onclick="openCreateRequestModal('borrow')"
+                            style="background-color: var(--bs-success); color: white; border-color: var(--bs-success);">
+                        สร้างเอกสารยืม
+                    </button>
+                    <button class="btn-view btn-sm" 
+                            onclick="openCreateRequestModal('return')"
+                            style="background-color: var(--bs-primary); color: white; border-color: var(--bs-primary);">
+                        สร้างเอกสารคืน
+                    </button>
+               {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {# ================================================================= #}
+    {# 🟢 STRUCTURE: กล่องสรุปหลัก (จะถูกซ่อนเมื่อคลิกดูรายละเอียด) #}
+    {# ================================================================= #}
+    <div class="row g-4 mb-5" id="summaryCardsContainer" >
+        
+        {# 1. กล่องใหญ่สำหรับอุปกรณ์ (Device Status) #}
+        <div class="col-12" style="width: 100%;">          
+            <div class="card h-100 shadow-sm border-2 border-primary">
+
+<div class="card-header bg-warning text-dark h5">
+                    <i class="fas fa-file-alt me-2"></i> เอกสารรออนุมัติ
+                </div>
+<div class="card-body">
+                    <div class="row g-3 justify-content-start text-center">
+                        {% set request_cards = [
+                            {"type":"รออนุมัติยืม","icon":"fas fa-file-export","label":"รออนุมัติยืม","target":"pending_borrow", "count": pending_borrow, "color":"text-warning"},
+                            {"type":"รออนุมัติคืน","icon":"fas fa-file-import","label":"รออนุมัติคืน","target":"pending_return", "count": pending_return, "color":"text-info"}
+                        ] %}
+                        {% for card in request_cards %}
+                            <div class="col-6">
+                                <div class="card h-100 card-clickable" data-type="{{ card.type }}">
+                                    <div class="card-body p-3">
+                                        <div class="h5 {{ card.color }}"><i class="{{ card.icon }}"></i></div>
+                                        <div class="small text-muted">{{ card.label }}</div>
+                                        <div class="h4 {{ card.color }} mb-0" data-target-name="{{ card.target }}">{{ card.count }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="card-header bg-primary text-white h5">
+                <i class="fas fa-laptop me-2"></i>สถานะอุปกรณ์
+                </div>
+                <div class="card-body">
+                    <div class="row g-3 justify-content-start text-center"  >
+                        
+                {% if session.role == 3 %}
+                        
+                        {% set device_cards = [
+                            {"type":"เครื่องทั้งหมด","icon":"fas fa-boxes","label":"เครื่องทั้งหมด","target":"total_items", "count": total_items, "color":"text-primary"},
+                            {"type":"พร้อมยืม","icon":"fas fa-check-circle","label":"พร้อมยืม","target":"available_items", "count": available_items, "color":"text-success"},
+                            {"type":"อยู่ระหว่างยืม","icon":"fas fa-hands-holding","label":"อยู่ระหว่างยืม","target":"borrowed_items", "count": borrowed_items, "color":"text-warning"}
+                        ] %}
+                        {% for card in device_cards %}
+                            <div class="col-4" >
+                                <div class="card h-100 card-clickable" data-type="{{ card.type }}">
+                                    <div class="card-body p-3">
+                                        <div class="h5 {{ card.color }}"><i class="{{ card.icon }}"></i></div>
+                                        <div class="small text-muted">{{ card.label }}</div>
+                                        <div class="h4 {{ card.color }} mb-0" data-target-name="{{ card.target }}">{{ card.count }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+  {% else %}
+ {% set device_cards = [
+                            
+                            {"type":"พร้อมยืม","icon":"fas fa-check-circle","label":"พร้อมยืม","target":"available_items", "count": available_items, "color":"text-success"},
+                            {"type":"อยู่ระหว่างยืม","icon":"fas fa-hands-holding","label":"อยู่ระหว่างยืม","target":"borrowed_items", "count": borrowed_items, "color":"text-warning"}
+                        ] %}
+                        {% for card in device_cards %}
+                            <div class="col-6" >
+                                <div class="card h-100 card-clickable" data-type="{{ card.type }}" >
+                                    <div class="card-body p-3">
+                                        <div class="h5 {{ card.color }}"><i class="{{ card.icon }}"></i></div>
+                                        <div class="small text-muted">{{ card.label }}</div>
+                                        <div class="h4 {{ card.color }} mb-0" data-target-name="{{ card.target }}">{{ card.count }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+ {% endif %}
+                    </div>
+                </div>
+
+            </div>
+        </div>
+   
+
+
+<div id="mainContent">
+    <div class="text-center text-muted py-5" id="mainEmptyNotice">
+        คลิกการ์ดด้านบนเพื่อดูรายละเอียด
+    </div>
+    <div id="mainResultArea" style="display:none;"></div>
+</div>
+
+
+    {# Modal Section #}
+    <div class="modal fade" id="summaryDetailModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="summaryTitle">รายละเอียด</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="summaryBody">
+                    กำลังโหลด...
+                </div>
+                <div class="modal-footer" id="summaryFooter">
+                    <button type="button" 
+                                id="printRequestBtn" 
+                                class="btn btn-info me-2" 
+                                style="display:none;">
+                        <i class="fas fa-file-pdf"></i> รายงาน (SSRS)
+                    </button>
+                    <button type="button" id="deleteRequestBtn" class="btn btn-danger me-auto" style="display:none;">ลบคำขอนี้</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="createRequestModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl">
+        <form id="createRequestForm" class="modal-content" onsubmit="return false;" data-doc-type="borrow">
+          <div class="modal-header">
+            <h5 class="modal-title" id="createRequestModalTitle">สร้างเอกสาร</h5> 
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              
+              <div class="col-md-4" id="borrowForWrap">
+                <label class="form-label">ยืมให้</label>
+                <select id="borrowFor" class="form-select">
+                  <option value="self" selected>ยืมเอง</option>
+                  <option value="other">ยืมให้พนักงานอื่น</option>
+                </select>
+              </div>
+              <div class="col-md-4" id="returnForWrap" style="display:none;">
+                <label class="form-label">คืนโดย</label>
+                <select id="returnFor" class="form-select">
+                  <option value="self" selected>คืนเอง</option>
+                  <option value="other">คืนให้พนักงานอื่น</option>
+                </select>
+              </div>
+              
+              <div class="col-md-4" id="employeeCodeWrap" style="display:none;">
+                <label class="form-label">EmployeeCode</label>
+                <input id="employeeCode" class="form-control" placeholder="รหัสพนักงาน (กรณียืม/คืน ให้ผู้อื่น)">
+              </div>
+              
+              <div class="col-md-6" id="borrowDateWrap">
+                <label class="form-label">วันที่ยืม</label>
+                <input id="borrowDate" type="date" class="form-control" title="รูปแบบที่ใช้: วัน/เดือน/ปี">
+              </div>
+              <div class="col-md-6" id="returnDateWrap">
+                <label class="form-label">วันที่คืน</label>
+                       <input id="returnDate" type="date" class="form-control" title="รูปแบบที่ใช้: วัน/เดือน/ปี">
+              </div>
+              
+              
+              <div class="col-12">
+                <label class="form-label">หมายเหตุ</label>
+                <textarea id="docNote" class="form-control" rows="2"></textarea>
+              </div>
+
+              <div class="col-12">
+                <label class="form-label" id="selectItemLabel">อุปกรณ์ที่เลือก</label>
+                <div id="selectedItems" 
+                     class="mb-2 p-3 border rounded bg-body-tertiary" 
+                     style="min-height: 50px;"> 
+                    <div class="text-muted">ยังไม่เลือกอุปกรณ์</div>
+                </div>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSelectDevice">เลือกอุปกรณ์ที่จะคืน</button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+            <button id="submitRequestBtn" type="button" class="btn btn-primary">ส่งคำขอ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    
+<div class="modal fade" id="selectDeviceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">เลือกอุปกรณ์</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5"><input id="selSearch" class="form-control" placeholder="ค้นหา..."></div>
+                   <div class="col-md-3">
+    <select id="selCategory" class="form-select">
+        <option value="">ทุกประเภท</option>
+        {# 🟢 ดึงข้อมูลจากตัวแปร asset_types ที่ส่งมาจาก Flask #}
+        {% if asset_types %}
+            {% for cat in asset_types %}
+                <option value="{{ cat }}">{{ cat }}</option>
+            {% endfor %}
+        {% endif %}
+    </select>
+</div>
+                   <div class="col-md-4">   
+<select id="selSubCategory" class="form-select">
+        <option value="">ทุกประเภทย่อย</option>
+        {# 🟢 ดึงข้อมูลจากตัวแปร asset_subtypes ที่ส่งมาจาก Flask #}
+        {% if asset_subtypes %}
+            {% for subcat in asset_subtypes %}
+                <option value="{{ subcat }}">{{ subcat }}</option>
+            {% endfor %}
+        {% endif %}
+    </select>
+    
+</div>
+                </div>
+                <div id="selectDeviceList" class="row g-3"></div>
+            </div>
+            <div class="modal-footer" id="selectDeviceFooter">
+                <button type="button" id="confirmSelectionBtn" class="btn btn-primary">เลือก</button>
+                <button type="button" id="cancelSelectionBtn" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+    <div class="modal fade" id="deviceDetailModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" class="device-image" id="detailTitle">รายละเอียดอุปกรณ์</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+          </div>
+          <div class="modal-body" id="detailBody">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <div class="device-detail-image-wrapper">
+                  <img id="detailImage"
+                              src=""
+                              class="device-detail-image rounded"
+                              alt="Device Image">
+                </div>
+              </div>
+
+             <div class="col-md-8">
+    <div><strong>รุ่น:</strong> <span id="detailModel"></span></div>
+    <div><strong>ยี่ห้อ:</strong> <span id="detailBrand"></span></div>
+    <div><strong>SN:</strong> <span id="detailSN"></span></div>
+    
+    <div><strong>ประเภท:</strong> <span id="detailCategory"></span></div>
+    <div><strong>หมายเหตุ:</strong> <span id="detailNote"></span></div>
+    <div><strong>สถานะ:</strong> <span id="detailStatus"></span></div>
+    <div id="detailUserWrap" style="margin-top:1rem;"></div>
+</div>
+            </div>
+          </div>
+          <div class="modal-footer" id="detailFooter">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">ปิด</button>
+            <button type="button" id="approveBtn" class="btn btn-success" style="display:none;">อนุมัติ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="approveModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form id="approveForm" class="modal-content" onsubmit="return false;">
+          <div class="modal-header"><h5 class="modal-title">อนุมัติคำขอยืม</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+          <div class="modal-body">
+            <input type="hidden" id="approveRequestId">
+            <div id="approveDetails" class="small text-muted"></div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">ยกเลิก</button>
+            <button type="button" id="confirmApproveBtn" class="btn btn-success">อนุมัติ</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="modal fade" id="imageViewerModal" tabindex="-1" aria-labelledby="imageViewerModalTitle" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h5 class="modal-title" id="imageViewerModalTitle">รูปภาพอุปกรณ์</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body text-center p-1">
+            <img id="imageViewerContent" src="" class="img-fluid rounded" alt="รูปภาพอุปกรณ์" style="max-height: 80vh; width: auto;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+<script>
+/* -------------------- ตัวแปร global -------------------- */
+let selected = [];
+window.latestDeviceList = [];
+const userRole = '{{ session.role }}';
+const userId = '{{ session.user_id }}';
+let selectedBackup = [];
+// 🎯 NEW: Flag เพื่อระบุว่า Modal ถูกปิดด้วยการยืนยัน 'เลือก' หรือไม่
+let isConfirmedSelection = false;
+/* -------------------- CONFIG: SSRS Report URL -------------------- */
+// 🛑 กำหนด URL พื้นฐานของ SSRS Report Server และ Report Path
+const SSRS_REPORT_BASE_URL = "http://192.168.0.233:80/ReportServer/Pages/ReportViewer.aspx?";
+const BORROW_REPORT_PATH = "/BorrowRequests";
+
+// 🟢 NEW/MODIFIED: กำหนด Report Path สำหรับเอกสารคืน
+const RETURN_REPORT_PATH = "/ReturnRequests"; // Report Name: ReturnRequests
+
+
+/**
+ * 🎯 เปิด SSRS Report ในหน้าต่างใหม่ (MODIFIED: ใช้ isReturn ใน Logic เลือก Path)
+ * @param {string} requestId - RequestID (BorrowRequestID หรือ ReturnRequestID) ที่ต้องการส่งเป็นพารามิเตอร์
+ * @param {boolean} isReturn - ถ้าเป็น true จะใช้ Report คืน
+ */
+function openSSRSReport(requestId, isReturn = false) {
+    if (!requestId) {
+        if (typeof showToast === 'function') {
+            showToast('❌ ไม่พบ ID สำหรับการออกรายงาน', 'danger');
+        } else {
+            alert('ไม่พบ ID สำหรับการออกรายงาน');
+        }
+        return;
+    }
+
+    // 🟢 Logic การเลือก Path และ Parameter
+   const reportPath = isReturn ? RETURN_REPORT_PATH : BORROW_REPORT_PATH;
+   const parameterName = isReturn ? 'ReturnRequestID' : 'BorrowRequestID';
+   const reportUrl = `${SSRS_REPORT_BASE_URL}${reportPath}&rs:Command=Render&${parameterName}=${requestId}`;
+    
+    // ตัวอย่างลิงก์ที่ถูกต้องเมื่อเป็นเอกสารคืน: http://192.168.0.233:80/ReportServer/Pages/ReportViewer.aspx?/ReturnRequests&rs:Command=Render&ReturnRequestID=XXX
+    
+    window.open(reportUrl, '_blank');
+}
+/* -------------------- ฟังก์ชันตัวช่วย: Debounce -------------------- */
+function debounce(func, delay) {
+    let timeoutId;
+    return function(...args) {
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+        }
+        timeoutId = setTimeout(() => {
+            func.apply(this, args);
+        }, delay);
+    };
+}
+
+const debouncedLoadSelectDevices = debounce(loadSelectDevices, 300);
+
+/* -------------------- ฟังก์ชัน NEW: Backup selected items (MODIFIED) -------------------- */
+function backupSelectedOnOpen() {
+    // 🎯 คัดลอกค่า selected ล่าสุดเก็บไว้
+    selectedBackup = [...selected];
+    // 🎯 NEW: รีเซ็ต Flag เสมอเมื่อเปิด Modal ใหม่
+    isConfirmedSelection = false;
+}
+
+/* -------------------- Event binding on DOM ready (ส่วนที่แก้ไข) -------------------- */
+document.addEventListener('DOMContentLoaded', () => {
+    renderSelected();
+
+    // เปิด modal เลือกอุปกรณ์: โหลดรายการก่อนเปิด
+    document.getElementById('btnSelectDevice')?.addEventListener('click', () => {
+        const selectModalEl = document.getElementById('selectDeviceModal');
+        backupSelectedOnOpen(); // 🎯 MODIFIED: Backup รายการที่เลือกไว้ก่อน (รวมถึงรีเซ็ต Flag)
+        loadSelectDevices(); // เรียกทันทีเมื่อเปิด Modal
+        const selectModal = bootstrap.Modal.getOrCreateInstance(selectModalEl);
+        selectModal.show();
+    });
+
+    // 🎯 MODIFIED: Event Listener สำหรับปุ่ม 'เลือก' (Confirm)
+    document.getElementById('confirmSelectionBtn')?.addEventListener('click', () => {
+        // 🟢 NEW: ตั้งค่า Flag ว่าผู้ใช้ยืนยันการเลือก
+        isConfirmedSelection = true; 
+        
+        const selectModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('selectDeviceModal'));
+        selectModal.hide(); // ปิด Modal (จะ Trigger hidden.bs.modal)
+        
+        // การเปลี่ยนแปลงใน selected จะถูกนำไปใช้
+        renderSelected();
+        showToast('✅ เลือกอุปกรณ์เรียบร้อย', 'success');
+        
+        // ล้าง Backup เพราะผู้ใช้กดยืนยันแล้ว
+        selectedBackup = [];
+    });
+
+    // 🎯 MODIFIED: Event Listener เมื่อ Modal เลือกอุปกรณ์ถูกปิด (Cancel)
+    document.getElementById('selectDeviceModal')?.addEventListener('hidden.bs.modal', function () {
+        
+        // ❌ NEW: ถ้าถูกปิดด้วยการกดปุ่ม 'เลือก' (isConfirmedSelection เป็น true) ให้ข้าม Logic คืนค่า
+        if (isConfirmedSelection) {
+            // ไม่ต้องทำอะไร เพราะ Logic การเลือกได้ถูกนำไปใช้แล้ว
+            return; 
+        }
+
+        // ถ้าถูกปิดด้วยปุ่มอื่น (ปิด, X) และมีการเปลี่ยนแปลงในการเลือก
+        const isSelectionChanged = JSON.stringify(selected) !== JSON.stringify(selectedBackup);
+
+        if (isSelectionChanged) {
+            // คืนค่า selected กลับไปเป็นสถานะก่อนเปิด Modal (ยกเลิกการเปลี่ยนแปลง)
+            selected = [...selectedBackup];
+            renderSelected();
+            showToast('⚠️ ยกเลิกการเลือกอุปกรณ์ การเปลี่ยนแปลงถูกยกเลิก', 'warning');
+        }
+        
+        selectedBackup = []; // ล้าง Backup เสมอเมื่อ Modal ปิด
+    });
+
+
+    // borrowFor toggle (สำหรับยืม)
+    document.getElementById('borrowFor')?.addEventListener('change', () => {
+        document.getElementById('employeeCodeWrap').style.display =
+            document.getElementById('borrowFor').value === 'other' ? '' : 'none';
+    });
+    
+    // returnFor toggle (สำหรับคืน)
+    document.getElementById('returnFor')?.addEventListener('change', () => {
+        document.getElementById('employeeCodeWrap').style.display =
+            document.getElementById('returnFor').value === 'other' ? '' : 'none';
+    });
+
+    // submit request
+    document.getElementById('submitRequestBtn')?.addEventListener('click', handleSubmitRequest);
+
+    // card clickable: ส่งประเภทคำขอไปที่ showPendingRequests
+    document.querySelectorAll('.card-clickable').forEach(card => {
+        card.addEventListener('click', async () => {
+            const type = card.getAttribute('data-type');
+            if (type === 'รออนุมัติยืม' || type === 'รออนุมัติคืน') {
+                await showPendingRequests(type);
+                return;
+            }
+            await showDevicesSummary(type);
+        });
+    });
+
+    // ใช้ debouncedLoadSelectDevices สำหรับ Real-time search/filter
+    document.getElementById('selSearch')?.addEventListener('input', debouncedLoadSelectDevices);
+    document.getElementById('selCategory')?.addEventListener('change', debouncedLoadSelectDevices);
+     document.getElementById('selSubCategory')?.addEventListener('change', debouncedLoadSelectDevices);
+
+    // Event listener สำหรับปุ่มลบ (ใน Summary Detail Modal)
+    document.getElementById('deleteRequestBtn')?.addEventListener('click', async (e) => {
+        const requestId = e.target.getAttribute('data-request-id');
+        if (requestId) {
+            if (window.confirm('คุณแน่ใจว่าต้องการลบคำขอ #' + requestId + ' นี้หรือไม่? การดำเนินการนี้ไม่สามารถยกเลิกได้')) {
+                await deleteRequest(requestId);
+            }
+        }
+    });
+
+    // Event listener สำหรับปุ่มอนุมัติ (รวม Logic ยืม/คืน)
+    document.getElementById('confirmApproveBtn')?.addEventListener('click', handleSubmitApprove);
+    
+    // เรียกอัปเดต Card Summary ทันทีเมื่อ DOM โหลด
+    updateCardSummary(); 
+});
+/* -------------------- ฟังก์ชันสำหรับแปลงสถานะเป็นภาษาไทย พร้อมสี -------------------- */
+function translateStatus(status) {
+    if (!status) return '<span class="status-default">-</span>';
+    const lowerStatus = status.toLowerCase();
+    
+    let text;
+    let colorClass;
+    
+    // Map สถานะภาษาอังกฤษ/API ไปยังข้อความภาษาไทยและคลาสสี
+    const map = {
+        'available': { text: 'พร้อมยืม', class: 'status-available' },
+        'borrowed': { text: 'อยู่ระหว่างยืม', class: 'status-borrowed' },
+        'pending_borrow': { text: 'รออนุมัติยืม', class: 'status-pending-borrow' },
+        'pending_return': { text: 'รออนุมัติคืน', class: 'status-pending-return' },
+        'maintenance': { text: 'อยู่ระหว่างซ่อมบำรุง', class: 'status-maintenance' },
+        'returned': { text: 'คืนแล้ว', class: 'status-default' },
+        'approved': { text: 'อนุมัติแล้ว', class: 'status-default' },
+        'retired': { text: 'จำหน่ายแล้ว', class: 'status-retired' },
+        'disposed': { text: 'จำหน่ายแล้ว', class: 'status-retired' },
+        'reject': { text: 'ปฏิเสธ', class: 'status-retired' }, // ใช้ retired สำหรับ reject/cancel ด้วย
+        'cancel': { text: 'ยกเลิก', class: 'status-retired' }
+    };
+    
+    const result = map[lowerStatus] || Object.values(map).find(m => lowerStatus.includes(m.text.toLowerCase()));
+    
+    if (result) {
+        text = result.text;
+        colorClass = result.class;
+    } else {
+        text = status; // ใช้สถานะเดิมถ้าไม่พบใน map
+        colorClass = 'status-default';
+    }
+    
+    // คืนค่าเป็น HTML string ที่มี span หุ้มพร้อมคลาสสี
+    return `<span class="${colorClass}">${text}</span>`;
+}
+/* -------------------- ฟังก์ชันตัวช่วย: แปลงรูปแบบวันที่เป็น DD/MM/YYYY -------------------- */
+function formatDateToDDMMYYYY(dateString) {
+    if (!dateString || dateString === '-') return '-';
+    try {
+        const date = new Date(dateString);
+        // Fallback สำหรับวันที่ที่อาจไม่ได้อยู่ในรูปแบบมาตรฐานที่ Date() เข้าใจ
+        if (isNaN(date.getTime())) {
+            const parts = dateString.split('-');
+            if (parts.length === 3) {
+                // สมมติว่ารูปแบบที่มาจาก DB คือ YYYY-MM-DD
+                return `${parts[2]}/${parts[1]}/${parts[0]}`;
+            }
+            return dateString;
+        }
+
+        // ใช้ Intl.DateTimeFormat เพื่อให้ได้รูปแบบ DD/MM/YYYY
+        return new Intl.DateTimeFormat('th-TH', { 
+            day: '2-digit', 
+            month: '2-digit', 
+            year: 'numeric' 
+        }).format(date);
+
+    } catch (e) {
+        return dateString; // คืนค่าเดิมหากมีข้อผิดพลาด
+    }
+}
+
+/* -------------------- ฟังก์ชันตัวช่วย: แสดง Toast Notification -------------------- */
+function showToast(message, type = 'success', title = null) {
+    const toastContainer = document.querySelector('.toast-container'); 
+    
+    if (!toastContainer) {
+        console.error('Toast container not found. Displaying old alert:', message);
+        return alert(message); 
+    }
+    
+    let iconClass = 'fas fa-check-circle';
+    let headerClass = 'text-bg-success';
+    let toastTitle = title || 'สำเร็จ!';
+    
+    if (type === 'error' || type === 'danger') {
+        iconClass = 'fas fa-times-circle';
+        headerClass = 'text-bg-danger';
+        toastTitle = title || 'ผิดพลาด';
+    } else if (type === 'warning' || type === 'info') {
+        iconClass = 'fas fa-exclamation-triangle';
+        headerClass = 'text-bg-warning';
+        toastTitle = title || 'แจ้งเตือน';
+    }
+
+    const toastId = 'toast-' + Date.now();
+    
+    const toastHtml = `
+        <div class="toast border-0" role="alert" aria-live="assertive" aria-atomic="true" id="${toastId}" data-bs-delay="4000" style="min-width: 300px;">
+             <div class="toast-header ${headerClass} text-white">
+                 <i class="${iconClass} me-2 text-white"></i>
+                 <strong class="me-auto text-white">${toastTitle}</strong>
+                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+             </div>
+             <div class="toast-body bg-body-tertiary">
+                 ${message}
+             </div>
+        </div>
+    `;
+
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+    
+    const toastEl = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastEl);
+    toast.show();
+    
+    toastEl.addEventListener('hidden.bs.toast', function () {
+        toastEl.remove();
+    });
+}
+/* -------------------- ฟังก์ชันใหม่: เปิด Modal และสลับโหมด -------------------- */
+function openCreateRequestModal(docType) {
+    const createModalEl = document.getElementById('createRequestModal');
+    const createModal = bootstrap.Modal.getOrCreateInstance(createModalEl);
+    const formEl = document.getElementById('createRequestForm');
+    const titleEl = document.getElementById('createRequestModalTitle');
+    const borrowForWrap = document.getElementById('borrowForWrap');
+    const returnForWrap = document.getElementById('returnForWrap');
+    const borrowDateWrap = document.getElementById('borrowDateWrap');
+    const returnDateWrap = document.getElementById('returnDateWrap');
+    const employeeCodeWrap = document.getElementById('employeeCodeWrap');
+    const selectItemLabel = document.getElementById('selectItemLabel');
+    const selCategory = document.getElementById('selCategory');
+    const selSubCategory = document.getElementById('selSubCategory');
+    const selSearch = document.getElementById('selSearch');
+    const btnSelectDevice = document.getElementById('btnSelectDevice');
+    
+    formEl.setAttribute('data-doc-type', docType);
+    
+    selected = [];
+    renderSelected();
+    
+    // Clear Input
+    document.getElementById('employeeCode').value = '';
+    document.getElementById('docNote').value = ''; 
+
+    if (docType === 'return') {
+        titleEl.textContent = 'สร้างเอกสารคืน';
+        borrowForWrap.style.display = 'none';
+        returnForWrap.style.display = '';
+        borrowDateWrap.style.display = 'none';
+        
+        returnDateWrap.classList.remove('col-md-6');
+        returnDateWrap.classList.add('col-md-12');
+        employeeCodeWrap.style.display = 'none'; 
+        
+        selectItemLabel.textContent = 'อุปกรณ์ที่เลือกคืน'; 
+        btnSelectDevice.textContent = 'เลือกอุปกรณ์ที่จะคืน'; 
+
+        selCategory.style.display = 'none';
+        selSubCategory.style.display = 'none';
+        selSearch.placeholder = 'ค้นหาอุปกรณ์ที่ยืม...';
+        
+    } else { // docType === 'borrow'
+        titleEl.textContent = 'สร้างเอกสารยืม';
+        borrowForWrap.style.display = '';
+        returnForWrap.style.display = 'none';
+        borrowDateWrap.style.display = '';
+        
+        returnDateWrap.classList.remove('col-md-12');
+        returnDateWrap.classList.add('col-md-6');
+        borrowDateWrap.classList.add('col-md-6');
+        
+        // แสดง EmployeeCode ถ้าเลือก 'ยืมให้พนักงานอื่น'
+        employeeCodeWrap.style.display = (document.getElementById('borrowFor').value === 'other') ? '' : 'none';
+        
+        selectItemLabel.textContent = 'อุปกรณ์ที่เลือกยืม';
+        btnSelectDevice.textContent = 'เลือกอุปกรณ์';
+
+        selCategory.style.display = '';
+        selSubCategory.style.display = '';
+        selSearch.placeholder = 'ค้นหา...';
+    }
+
+    // Set Default Date
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('borrowDate').value = today;
+    document.getElementById('returnDate').value = today;
+
+
+    createModal.show();
+}
+/* -------------------- ฟังก์ชันตัวช่วย: สร้าง Field สำหรับแสดงผล Read-Only -------------------- */
+function createReadOnlyField(label, value) {
+    return `
+        <div class="col-md-6 mb-3">
+            <label class="form-label small text-muted">${label}</label>
+            <div class="form-control bg-body-secondary border-0 p-2 text-wrap" style="height: auto;">
+                <span class="fw-bold">${value || '-'}</span>
+            </div>
+        </div>
+    `;
+}
+
+function createFullWidthField(label, value) {
+    return `
+        <div class="col-12 mb-3">
+            <label class="form-label small text-muted">${label}</label>
+            <div class="form-control bg-body-secondary border-0 p-2 text-wrap" style="height: auto;">
+                <span class="fw-bold">${value || '-'}</span>
+            </div>
+        </div>
+    `;
+}
+
+/* -------------------- ฟังก์ชัน: สั่งพิมพ์เอกสาร (ถูกยกเลิกการใช้งานใน viewRequestDetail) -------------------- */
+function printRequestDocument(requestId) {
+    // ฟังก์ชันนี้ถูกแทนที่ด้วย openSSRSReport ใน viewRequestDetail
+    // แต่ยังคงโค้ดเดิมไว้เผื่อกรณีที่โค้ดส่วนอื่นยังเรียกใช้
+    const contentToPrint = document.getElementById('summaryBody').innerHTML;
+    const printWindow = window.open('', '', 'height=600,width=800');
+    
+    printWindow.document.write('<html><head><title>เอกสารคำขอ #' + requestId + '</title>');
+    printWindow.document.write('<style>');
+    printWindow.document.write('body { font-family: Tahoma, sans-serif; margin: 20px; font-size: 10pt; }');
+    printWindow.document.write('.alert { border: 1px solid #ccc; padding: 10px; margin-bottom: 15px; background-color: #f0f8ff; }');
+    printWindow.document.write('.text-primary { color: #0d6efd !important; }');
+    printWindow.document.write('.bg-body-secondary { background-color: #f8f9fa !important; padding: 15px; border-radius: 5px; }');
+    printWindow.document.write('.row { display: flex; flex-wrap: wrap; margin-left: -15px; margin-right: -15px; }');
+    printWindow.document.write('.col-md-6 { width: 50%; padding-left: 15px; padding-right: 15px; margin-bottom: 10px; box-sizing: border-box; }');
+    printWindow.document.write('.col-12 { width: 100%; padding-left: 15px; padding-right: 15px; margin-bottom: 10px; box-sizing: border-box; }');
+    printWindow.document.write('.form-label { display: block; font-size: 0.8em; color: #666; }');
+    printWindow.document.write('.fw-bold { font-weight: bold; display: block; }');
+    
+    printWindow.document.write('.d-flex { display: flex !important; }');
+    printWindow.document.write('.align-items-center { align-items: center !important; }');
+    printWindow.document.write('.shadow-sm { box-shadow: 0 0 5px rgba(0,0,0,0.2); }');
+    printWindow.document.write('.rounded { border-radius: 5px; }');
+    printWindow.document.write('img { max-width: 100%; height: auto; }');
+    
+    printWindow.document.write('@media print { body { padding: 0 !important; } }');
+    
+    printWindow.document.write('.status-available { color: #198754 !important; font-weight: bold; }'); /* success */
+    printWindow.document.write('.status-borrowed { color: #dc3545 !important; font-weight: bold; }'); /* danger */
+    printWindow.document.write('.status-pending-borrow { color: #ffc107 !important; font-weight: bold; }'); /* warning */
+    printWindow.document.write('.status-pending-return { color: #0dcaf0 !important; font-weight: bold; }'); /* info */
+    printWindow.document.write('.status-maintenance { color: #6c757d !important; font-weight: bold; }'); /* secondary */
+    printWindow.document.write('.status-retired { color: #343a40 !important; font-weight: bold; }'); /* dark */
+    printWindow.document.write('.status-default { color: #6c757d !important; }'); /* muted */
+    
+    printWindow.document.write('</style>');
+    
+    printWindow.document.write('</head><body>');
+    printWindow.document.write('<h1>เอกสารคำขอ #' + requestId + '</h1><hr>');
+    
+    let printableContent = contentToPrint.replace(/<strong class="(text-[\w-]+)">([^<]+)<\/strong>/g, (match, p1, p2) => {
+        if (p2 === 'รออนุมัติ' || p2 === 'อนุมัติแล้ว' || p2 === 'ปฏิเสธ' || p2 === 'ยกเลิก') {
+            const statusLower = p2 === 'รออนุมัติ' ? 'pending_borrow' : (p2 === 'อนุมัติแล้ว' ? 'approved' : (p2 === 'ปฏิเสธ' ? 'reject' : 'cancel'));
+            return translateStatus(statusLower);
+        }
+        return match;
+    });
+    
+    printWindow.document.write(printableContent);
+    printWindow.document.write('</body></html>');
+    
+    printWindow.document.close();
+    
+    printWindow.onload = function() {
+        printWindow.focus();
+        printWindow.print();
+    };
+}
+
+
+/* -------------------- ดูรายละเอียดคำขอ (user/admin) - แก้ไขโค้ดซ้ำซ้อนใน itemsHtml -------------------- */
+async function viewRequestDetail(r) { 
+    const summaryTitle = document.getElementById('summaryTitle');
+    const summaryBody = document.getElementById('summaryBody');
+    const deleteBtn = document.getElementById('deleteRequestBtn');
+    const printBtn = document.getElementById('printRequestBtn'); 
+    const summaryFooter = document.getElementById('summaryFooter');
+
+    const requestId = r.ReturnRequestID || r.BorrowRequestID || r.RequestID;
+    
+    if (!requestId) {
+        if (typeof showToast === 'function') {
+             showToast('❌ ไม่พบ ID คำขอ (BorrowRequestID หรือ ReturnRequestID)', 'danger');
+        } else {
+            console.error('Request ID is missing:', r);
+        }
+        return; // หยุดการทำงานถ้าไม่มี ID
+    }
+
+
+    summaryTitle.textContent = `คำขอ #${requestId || '-'}`;
+    
+    summaryBody.innerHTML = `<div class="d-flex align-items-center justify-content-center py-5">
+        <div class="spinner-border me-2 text-primary"></div> 
+        <span class="text-muted">กำลังโหลดรายละเอียด...</span>
+    </div>`;
+    
+    // 🛑 ซ่อนปุ่มพิมพ์และลบก่อนโหลด
+    printBtn.style.display = 'none';
+    printBtn.onclick = null; // Clear previous listener
+    deleteBtn.style.display = 'none';
+    deleteBtn.removeAttribute('data-request-id');
+
+    // 🟢 NEW: ลบปุ่มอนุมัติที่ถูกเพิ่มก่อนหน้านี้ออกก่อนโหลดใหม่
+    document.querySelectorAll('.btn-approve-view-detail').forEach(btn => btn.remove());
+
+
+    const modalEl = document.getElementById('summaryDetailModal');
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl); 
+    modal.show();
+    
+    document.getElementById('mainResultArea').style.display = ''; // ยังคงแสดงผลล่าสุดไว้
+
+    modalEl.addEventListener('hidden.bs.modal', function handler() {
+        modalEl.removeEventListener('hidden.bs.modal', handler); 
+    });
+
+
+    try {
+      const res = await fetch(`/api/request/${requestId}`);
+      if (!res.ok) throw new Error('Failed to load full request detail. Status: ' + res.status);
+      
+      const fullRequestData = await res.json();
+      r = fullRequestData; 
+
+      // ----------------------------------------------------
+
+      const finalIsReturnRequest = (r.doc_type || '').toLowerCase() === 'return';
+      
+      const finalSsrsId = finalIsReturnRequest
+        ? (r.ReturnRequestID || r.RequestID || r.BorrowRequestID) 
+        : (r.BorrowRequestID || r.RequestID); // สำหรับเอกสารยืม ใช้ BorrowID
+      
+      
+      const docTypeText = (r.doc_type || '').toLowerCase() === 'return' ? 'คืน' : 'ยืม';
+      const borrowTypeText = (r.borrow_type || '').toLowerCase() === 'self' ? 'ยืมเอง' : ((r.borrow_type || '').toLowerCase() === 'for_other' ? 'ยืมให้พนักงานอื่น' : 
+                                     ((r.borrow_type || '').toLowerCase() === 'self_return' ? 'คืนเอง' : ((r.borrow_type || '').toLowerCase() === 'for_other_return' ? 'คืนให้พนักงานอื่น' : '-'))); 
+      
+      let borrowerText = '-';
+      let operatorText = r.Requester?.FullName || r.RequesterName || (r.user_id ? `UserID: ${r.user_id}` : '-'); // ผู้ดำเนินการ/ผู้ยื่นคำขอ
+      
+      // 💡 Logic การกำหนดชื่อผู้ยืม/ผู้คืน
+      if (docTypeText === 'ยืม') {
+        if ((r.borrow_type || '').toLowerCase() === 'self') {
+             borrowerText = operatorText; 
+        } else if ((r.borrow_type || '').toLowerCase() === 'for_other') {
+             borrowerText = r.employee_code || '-'; 
+        }
+      } else { // คืน
+        if ((r.borrow_type || '').toLowerCase() === 'self_return' || (r.borrow_type || '').toLowerCase() === 'self') { 
+             borrowerText = operatorText; 
+        } else if ((r.borrow_type || '').toLowerCase() === 'for_other_return' || (r.borrow_type || '').toLowerCase() === 'for_other') {
+             borrowerText = r.employee_code || '-'; 
+        }
+      }
+
+      const note = r.note || r.Note || '-'; 
+      const devices = r.devices || r.Items || []; 
+
+      // สร้าง Items HTML (แสดงรูปภาพและรายละเอียดครบ)
+      let itemsHtml = '';
+      if (Array.isArray(devices) && devices.length > 0) {
+        itemsHtml = devices.map(it => {
+          const idInfo = it.BorrowHistoryID ? ` (BHID: ${it.BorrowHistoryID})` : (it.DeviceID ? ` (DID: ${it.DeviceID})` : '');
+          const serial = it.SerialNumber || it.SN || '-';
+          const asset = it.AssetNo || '-';
+          const qty = it.Quantity || it.qty || 1;
+          const img = it.DeviceImage ? `/static/uploads/${it.DeviceImage}` : '/static/images/device-placeholder.png'; 
+
+          // เพิ่ม onclick handler ที่เรียก openImageModal
+          const imageClickHandler = `openImageModal('${img}', '${it.DeviceName || 'รูปภาพอุปกรณ์'}')`;
+          
+          return `
+            <div class="d-flex mb-3 p-3 border rounded bg-body-tertiary align-items-center">
+              <img src="${img}" 
+                   alt="${it.DeviceName || 'Device'}" 
+                   style="width: 70px; height: 70px; object-fit: cover; margin-right: 15px; cursor: pointer;" 
+                   class="rounded shadow-sm"
+                   onclick="${imageClickHandler}"> <div class="flex-grow-1 small">
+                <div class="d-flex justify-content-between align-items-start">
+                    <strong class="text-dark">${it.DeviceName || '-'}</strong>
+                    <strong class="text-success">x ${qty}</strong>
+                </div>
+                <div class="text-muted mt-1">
+                    Asset No: ${asset} | SN: ${serial}
+                </div>
+                <div class="text-muted">
+                    ประเภท: ${it.Category || '-'} | ยี่ห้อ: ${it.Brand || '-'} ${idInfo}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        itemsHtml = `<div class="text-muted p-3 border rounded text-center bg-body-tertiary">ไม่มีรายการอุปกรณ์ในคำขอนี้</div>`;
+      }
+
+      const dateLabel1 = docTypeText === 'ยืม' ? 'วันที่ยืม' : 'วันที่สร้างคำขอ';
+      const dateLabel2 = docTypeText === 'ยืม' ? 'วันที่คืนที่กำหนด' : 'วันที่คืน (ระบุในฟอร์ม)';
+      
+      // ใช้ฟังก์ชันแปลงรูปแบบวันที่
+      const dateValue1 = formatDateToDDMMYYYY(r.borrow_date || r.BorrowDate || r.CreatedAt || '-'); 
+      const dateValue2 = formatDateToDDMMYYYY(r.return_date || r.ReturnDate || r.DueDate || '-'); 
+      
+      const statusHtml = translateStatus(r.Status || '-');
+      // 🟢 NEW: ดึงสถานะปัจจุบัน
+      const status = (r.Status || '').toLowerCase();
+
+
+      summaryBody.innerHTML = `
+        <div class="alert alert-info py-2 small">
+          <strong>${docTypeText === 'ยืม' ? 'BorrowID' : 'RequestID'}:</strong> #${r.BorrowRequestID || r.ReturnRequestID || '-'} | 
+          <strong>RequestNumber:</strong> ${r.RequestNumber || r.ReturnNumber || '-'} |
+          <strong>สถานะ:</strong> ${statusHtml}
+        </div>
+
+        <h5 class="mb-3 mt-4 text-primary">รายละเอียดคำขอ (Document Details)</h5>
+        
+        <div class="row g-3 mb-4"> 
+          ${createReadOnlyField('ประเภทเอกสาร', docTypeText)}
+          ${createReadOnlyField('ประเภทการดำเนินการ', borrowTypeText)}
+          
+          ${createReadOnlyField('ผู้ดำเนินการ', operatorText)} 
+          
+          ${createReadOnlyField(docTypeText === 'ยืม' && (r.borrow_type || '').toLowerCase().includes('for_other') ? 'Employee Code (ผู้ยืม)' : 
+                                     docTypeText === 'คืน' && (r.borrow_type || '').toLowerCase().includes('for_other') ? 'Employee Code (ผู้ถูกคืนให้)' : 'ผู้ยืม/ผู้คืน', borrowerText)}
+          
+          ${createReadOnlyField(dateLabel1, dateValue1)}
+          ${createReadOnlyField(dateLabel2, dateValue2)}
+          
+          ${createFullWidthField('หมายเหตุ', note)}
+        </div>
+        
+        <h5 class="mb-3 mt-4 text-primary">รายการอุปกรณ์ (${devices.length})</h5>
+        <div class="p-3 rounded bg-body-secondary" style="max-height: 400px; overflow-y: auto;">
+          ${itemsHtml}
+        </div>
+      `;
+      
+      // ----------------------------------------------------
+      // 🛑 การจัดการปุ่ม SSRS ที่ปรับปรุงใหม่ (เปลี่ยนชื่อเป็น พิมพ์เอกสาร)
+      const currentSsrsId = finalSsrsId; 
+      const currentIsReturnRequest = finalIsReturnRequest; 
+      
+      if (currentSsrsId) {
+          printBtn.style.display = 'inline-block';
+          
+          // 🎯 MODIFIED: เปลี่ยนข้อความเป็น "พิมพ์เอกสาร (SSRS)"
+          if (currentIsReturnRequest) {
+              printBtn.innerHTML = '<i class="fas fa-file-pdf"></i> พิมพ์เอกสาร';
+          } else {
+              printBtn.innerHTML = '<i class="fas fa-file-pdf"></i> พิมพ์เอกสาร';
+          }
+          
+          printBtn.onclick = function() { 
+              openSSRSReport(currentSsrsId, currentIsReturnRequest); 
+          };
+      } else {
+          printBtn.style.display = 'none';
+          printBtn.onclick = null;
+          console.warn("SSRS print button hidden: RequestID for SSRS is null or undefined after fetching full data.");
+      }
+      
+      // ----------------------------------------------------
+      // 🟢 NEW: การแสดงปุ่มอนุมัติ/อนุมัติคืนใน Modal Footer
+      // 💡 NEW: แปลง userRole ให้เป็น Number เพื่อการเปรียบเทียบที่แน่นอน
+      const userRoleNum = parseInt(userRole); 
+      const footerElement = document.getElementById('summaryFooter');
+
+      // 🎯 MODIFIED LOGIC: ตรวจสอบสถานะว่า 'pending' และตรงกับประเภทเอกสารหรือไม่
+      // ถ้า status เป็นแค่ 'pending' (ตามรูป) และ docTypeText เป็น 'ยืม' หรือ 'คืน'
+      const isPending = status.includes('pending') || status.includes('รออนุมัติ');
+
+      if (userRoleNum === 3 && isPending) {
+          let btnText = docTypeText === 'คืน' ? 'อนุมัติคืน' : 'อนุมัติ';
+          let onclickAction = docTypeText === 'คืน' ? 
+              `openApproveReturnFromRequest(${r.ReturnRequestID || r.BorrowRequestID || r.RequestID})` : 
+              `openApproveFromRequest(${r.BorrowRequestID || r.RequestID})`;
+          
+          const approveButton = document.createElement('button');
+          approveButton.type = 'button';
+          approveButton.id = 'approveRequestDetailBtn';
+          approveButton.className = 'btn btn-success me-2 btn-approve-view-detail';
+          approveButton.textContent = btnText;
+          approveButton.onclick = function() {
+              modal.hide(); 
+              eval(onclickAction);
+          };
+
+          // 💡 หาตำแหน่งที่จะใส่ปุ่ม (แทรกก่อนปุ่มปิด)
+          const closeBtn = footerElement.querySelector('.btn-secondary[data-bs-dismiss="modal"]');
+          
+          if (closeBtn) {
+              // ตรวจสอบว่ามีปุ่มอนุมัติอยู่แล้วหรือไม่ (เพื่อป้องกันการเพิ่มซ้ำ)
+              if (!footerElement.querySelector('#approveRequestDetailBtn')) {
+                  // แทรกปุ่มอนุมัติก่อนปุ่มปิด (closeBtn)
+                  footerElement.insertBefore(approveButton, closeBtn);
+                  console.log(`[DEBUG] Approve button added successfully. Type: ${docTypeText}`);
+              }
+          } else {
+             // กรณีหาปุ่มปิดไม่เจอ (ควรจะมีอยู่แล้ว)
+             footerElement.appendChild(approveButton);
+          }
+      } else {
+          // ถ้าสถานะไม่อยู่ใน pending หรือไม่ใช่ Admin ให้มั่นใจว่าปุ่มไม่แสดง
+          document.querySelectorAll('.btn-approve-view-detail').forEach(btn => btn.remove());
+          console.log(`[DEBUG] Approve condition failed. Role: ${userRoleNum}, Status: ${status}`);
+      }
+      
+      // การแสดงปุ่มลบ (Admin + Pending)
+      if (userRoleNum === 3 && isPending) { // 🎯 ใช้ isPending เดียวกัน
+          deleteBtn.style.display = 'inline-block';
+          deleteBtn.setAttribute('data-request-id', requestId);
+      } else {
+          deleteBtn.style.display = 'none';
+      }
+
+    } catch (e) {
+      console.error(e);
+      summaryBody.innerHTML = `<div class="text-danger p-3 bg-body-secondary border rounded">ไม่สามารถโหลดรายละเอียดคำขอได้: ${e.message}</div>`;
+    }
+}
+/* -------------------- โหลด Devices Summary พร้อม Real-Time Search -------------------- */
+async function showDevicesSummary(type) {
+    const mainEmpty = document.getElementById('mainEmptyNotice');
+    const resultArea = document.getElementById('mainResultArea');
+    
+    mainEmpty.style.display = 'none';
+    resultArea.style.display = '';
+    resultArea.innerHTML = `<div class="d-flex align-items-center justify-content-center p-5">
+        <div class="spinner-border text-primary me-2" role="status"></div> กำลังโหลดข้อมูล ${type}...
+    </div>`;
+
+    try {
+        const url = `/api/devices_summary?type=${encodeURIComponent(type)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('failed to load summary');
+        const data = await res.json();
+        
+        const allDevices = data.items || []; 
+        let filteredData = allDevices; 
+        let currentPage = 1;
+        const itemsPerPage = 20;
+
+        const resultWrapper = document.createElement('div');
+        resultWrapper.className = 'slide-in-result';
+        resultArea.innerHTML = ''; 
+
+        if (!allDevices.length) {
+            resultWrapper.innerHTML = `<h5 class="mb-3">${type}</h5><div class="text-muted p-3">ไม่มีข้อมูลสำหรับ "${type}"</div>`;
+            resultArea.appendChild(resultWrapper);
+            return;
+        }
+
+        // --- 🔍 ส่วนตัวกรอง (Multi-Filter) ---
+        const filterContainer = document.createElement('div');
+        filterContainer.className = 'card border-0 shadow-sm mb-4 p-3 bg-light';
+        filterContainer.innerHTML = `
+            <div class="row g-2">
+                <div class="col-md-4">
+                    <label class="small fw-bold">ค้นหา</label>
+                    <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="ชื่อ, ยี่ห้อ, Asset No...">
+                </div>
+                <div class="col-md-2">
+                    <label class="small fw-bold">ประเภท</label>
+                    <select id="filterCategory" class="form-select form-select-sm">
+                        <option value="">ทั้งหมด</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="small fw-bold">ประเภทย่อย</label>
+                    <select id="filterSubType" class="form-select form-select-sm">
+                        <option value="">ทั้งหมด</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="small fw-bold">สถานะ</label>
+                    <select id="filterStatus" class="form-select form-select-sm">
+                        <option value="">ทั้งหมด</option>
+                    </select>
+                </div>
+            </div>
+        `;
+
+        const getUnique = (arr, key) => [...new Set(arr.map(item => item[key]).filter(Boolean))].sort();
+        const populateSelect = (id, values) => {
+            const select = filterContainer.querySelector(`#${id}`);
+            values.forEach(v => {
+                const opt = document.createElement('option');
+                opt.value = v;
+                opt.textContent = v;
+                select.appendChild(opt);
+            });
+        };
+
+        populateSelect('filterCategory', getUnique(allDevices, 'Category'));
+        populateSelect('filterSubType', getUnique(allDevices, 'AssetSubType'));
+        populateSelect('filterStatus', getUnique(allDevices, 'Status'));
+
+        // --- 🗺️ Container สำหรับแสดงผล (เพิ่มส่วน Pagination บน-ล่าง) ---
+        const paginationContainerTop = document.createElement('div');
+        paginationContainerTop.className = 'd-flex justify-content-between align-items-center mb-3';
+
+        const listContainer = document.createElement('div');
+        listContainer.className = 'row g-3';
+
+        const paginationContainerBottom = document.createElement('div');
+        paginationContainerBottom.className = 'd-flex justify-content-between align-items-center mt-4 mb-5';
+
+        resultWrapper.innerHTML = `<h5 class="mb-3">${type} <small class="text-muted h6">(พบ ${allDevices.length} รายการ)</small></h5>`;
+        resultWrapper.appendChild(filterContainer);
+        resultWrapper.appendChild(paginationContainerTop); // ใส่ด้านบน
+        resultWrapper.appendChild(listContainer);
+        resultWrapper.appendChild(paginationContainerBottom); // ใส่ด้านล่าง
+
+       // 🔢 ฟังก์ชันสร้าง Pagination แบบย่อช่วง (Shorten Pagination)
+    const renderPagination = () => {
+        const totalPages = Math.ceil(filteredData.length / itemsPerPage);
+        if (totalPages <= 1) {
+            paginationContainerTop.innerHTML = '';
+            paginationContainerBottom.innerHTML = '';
+            return;
+        }
+
+        const pageInfo = `<span class="small text-muted">หน้า <strong>${currentPage}</strong> / ${totalPages}</span>`;
+        
+        let html = '<ul class="pagination pagination-sm mb-0">';
+        
+        // ปุ่ม "ก่อนหน้า"
+        html += `<li class="page-item ${currentPage === 1 ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="setSummaryPage(${currentPage - 1})"><i class="fas fa-chevron-left"></i></a>
+                 </li>`;
+
+        // --- ตรรกะการคำนวณช่วงหน้า (Pagination Logic) ---
+        const range = 1; // จำนวนหน้าที่จะแสดงก่อนและหลังหน้าปัจจุบัน
+        for (let i = 1; i <= totalPages; i++) {
+            // แสดงหน้าแรก, หน้าสุดท้าย, หน้าปัจจุบัน และหน้ารอบๆ หน้าปัจจุบัน
+            if (i === 1 || i === totalPages || (i >= currentPage - range && i <= currentPage + range)) {
+                html += `<li class="page-item ${i === currentPage ? 'active' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="setSummaryPage(${i})">${i}</a>
+                </li>`;
+            } 
+            // แสดง "..." ถ้ามีช่องว่างระหว่างเลขหน้า
+            else if (i === currentPage - range - 1 || i === currentPage + range + 1) {
+                html += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+        }
+
+        // ปุ่ม "ถัดไป"
+        html += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}">
+                    <a class="page-link" href="javascript:void(0)" onclick="setSummaryPage(${currentPage + 1})"><i class="fas fa-chevron-right"></i></a>
+                 </li>`;
+        
+        html += '</ul>';
+
+        const fullHtml = `${pageInfo}${html}`;
+        paginationContainerTop.innerHTML = fullHtml;
+        paginationContainerBottom.innerHTML = fullHtml;
+    };
+        // 🛠️ ฟังก์ชันหลักในการแสดงผลรายการ
+        const renderDevices = () => {
+            listContainer.innerHTML = '';
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const paginatedItems = filteredData.slice(startIndex, startIndex + itemsPerPage);
+
+            if (!paginatedItems.length) {
+                listContainer.innerHTML = '<div class="col-12 text-center p-5 text-muted"><h5>ไม่พบข้อมูลที่ตรงตามเงื่อนไข</h5></div>';
+                paginationContainerTop.innerHTML = '';
+                paginationContainerBottom.innerHTML = '';
+                return;
+            }
+
+            paginatedItems.forEach(d => {
+                const col = document.createElement('div');
+                col.className = 'col-sm-6 col-md-4 col-lg-3';
+                const statusHtml = typeof translateStatus === 'function' ? translateStatus(d.Status) : d.Status;
+                const img = d.DeviceImage ? `/static/uploads/${d.DeviceImage}` : `/static/images/device-placeholder.png`;
+
+                col.innerHTML = `
+                    <div class="card h-100 shadow-sm border-0 device-card">
+                        <div style="height:140px; background:#f0f0f0; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+                            <img src="${img}" style="max-width:100%; max-height:100%; object-fit:contain;">
+                        </div>
+                        <div class="card-body p-3">
+                            <strong class="d-block text-truncate mb-1" title="${d.DeviceName}">${d.DeviceName}</strong>
+                            <div class="small text-muted text-truncate">Asset: ${d.AssetNo || '-'}</div>
+                            <div class="small text-muted">หมวด: ${d.AssetSubType || d.Category || '-'}</div>
+                            <div class="mt-2 d-flex justify-content-between align-items-center">
+                                <div>${statusHtml}</div>
+                                <button class="btn btn-primary btn-sm rounded-pill" onclick="openDeviceDetail('${d.DeviceID}')">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                listContainer.appendChild(col);
+            });
+            renderPagination();
+        };
+
+        const applyFilters = () => {
+            const s = filterContainer.querySelector('#filterSearch').value.toLowerCase();
+            const c = filterContainer.querySelector('#filterCategory').value;
+            const sub = filterContainer.querySelector('#filterSubType').value;
+            const st = filterContainer.querySelector('#filterStatus').value;
+
+            filteredData = allDevices.filter(d => {
+                return (
+                    (d.DeviceName + (d.Brand || '') + (d.AssetNo || '') + (d.SerialNumber || '')).toLowerCase().includes(s) &&
+                    (c === "" || d.Category === c) &&
+                    (sub === "" || d.AssetSubType === sub) &&
+                    (st === "" || d.Status === st)
+                );
+            });
+            currentPage = 1;
+            renderDevices();
+        };
+
+        filterContainer.addEventListener('input', applyFilters);
+        
+        // ฟังก์ชันเปลี่ยนหน้า (Global)
+        window.setSummaryPage = (p) => { 
+            currentPage = p; 
+            renderDevices(); 
+            // เลื่อนจอกลับไปด้านบนของตารางผลลัพธ์
+            window.scrollTo({ top: resultArea.offsetTop - 50, behavior: 'smooth' }); 
+        };
+
+        renderDevices();
+        resultArea.appendChild(resultWrapper);
+
+    } catch (e) {
+        console.error(e);
+        resultArea.innerHTML = `<div class="alert alert-danger">ไม่สามารถโหลดข้อมูลได้: ${e.message}</div>`;
+    }
+}
+
+// ฟังก์ชัน showPendingRequests ไม่มีการเปลี่ยนแปลงเนื่องจากไม่เกี่ยวข้องกับการค้นหาอุปกรณ์โดยตรง
+async function showPendingRequests(selectedType = 'รออนุมัติยืม') { 
+    const mainEmpty = document.getElementById('mainEmptyNotice');
+    const resultArea = document.getElementById('mainResultArea');
+    // 🛑 MODIFIED: ไม่ต้องเรียก summaryCardsContainer
+    
+    mainEmpty.style.display = 'none';
+    // 🛑 REMOVED: summaryCardsContainer.style.display = 'none'; 
+    resultArea.style.display = '';
+    resultArea.innerHTML = `<div class="d-flex align-items-center"><div class="spinner-border me-2" role="status" style="width:1.2rem;height:1.2rem"></div> กำลังโหลดคำขอรออนุมัติ...</div>`;
+
+    try {
+        const endpoint = (userRole == '3') ? '/api/pending_borrows' : '/api/my_pending_requests';
+        
+        const res = await fetch(endpoint);
+        if (!res.ok) throw new Error('failed to load pending requests');
+        const data = await res.json();
+        
+        const filteredData = data.filter(r => {
+            const docType = (r.doc_type || 'borrow').toLowerCase(); 
+            
+            if (selectedType === 'รออนุมัติคืน') {
+                return docType === 'return';
+            } else if (selectedType === 'รออนุมัติยืม') {
+                return docType === 'borrow';
+            }
+            return false;
+        });
+
+
+        if (!filteredData || !filteredData.length) {
+            
+            // 🛑 NEW/MODIFIED: สร้าง Wrapper สำหรับ Animation และแสดงผล
+            const resultWrapper = document.createElement('div');
+            resultWrapper.className = 'slide-in-result';
+            
+            resultWrapper.innerHTML = `
+                <h5 class="mb-3">${selectedType}</h5>
+                <div class="text-muted p-3">ไม่มีข้อมูลสำหรับ "${selectedType}"</div>
+            `;
+            resultArea.innerHTML = '';
+            resultArea.appendChild(resultWrapper);
+            
+            // 🛑 REMOVED: ปุ่มย้อนกลับถูกลบออก
+            
+            return;
+        }
+
+        const container = document.createElement('div');
+        filteredData.forEach(r => { 
+            const card = document.createElement('div');
+            card.className = 'card mb-2';
+            const itemsPreview = (r.Items || []).map(it => `${it.DeviceName || '-'} x ${it.Quantity || 1}`).join('<br>');
+            const isReturnRequest = (r.doc_type || '').toLowerCase() === 'return';
+            
+            let approveButtonHtml = '';
+    if (userRole == '3') {
+        if (isReturnRequest) {
+            approveButtonHtml = `<button class="btn-view btn-approve-action btn-sm" onclick='openApproveReturnFromRequest(${r.BorrowRequestID})' style="background-color: var(--bs-success); color: white;">อนุมัติคืน</button>`;
+        } else {
+            approveButtonHtml = `<button class="btn-view btn-approve-action btn-sm" onclick='openApproveFromRequest(${r.BorrowRequestID})' style="background-color: var(--bs-success); color: white;">อนุมัติยืม</button>`;
+        }
+    }
+    let actionButtonHtml = `<button class="btn-view btn-sm me-2" onclick='viewRequestDetail(${JSON.stringify(r)})' style="background-color: var(--bs-primary); color: white;">ดู</button> ${approveButtonHtml}`;
+
+            card.innerHTML = `
+            <div class="card-body d-flex justify-content-between align-items-start">
+                <div>
+                <strong>Req#${r.BorrowRequestID}</strong> (${isReturnRequest ? 'คืน' : 'ยืม'}) โดย <strong>${r.Requester?.FullName || r.RequesterName || '-'}</strong>
+                <div class="small text-muted">${r.RequestDate || r.CreatedAt || ''}</div>
+                <div class="small text-muted mt-1">${itemsPreview}</div>
+                <div class="small text-muted mt-1"><strong>หมายเหตุ:</strong> ${r.Note || '-'}</div>
+                </div>
+                <div class="text-end">
+                ${actionButtonHtml}
+                </div>
+            </div>
+            `;
+            container.appendChild(card);
+        });
+        
+        // 🛑 NEW/MODIFIED: สร้าง Wrapper สำหรับ Animation
+        const resultWrapper = document.createElement('div');
+        resultWrapper.className = 'slide-in-result';
+        
+        resultArea.innerHTML = '';
+        resultWrapper.innerHTML = `<h5 class="mb-3">${selectedType}</h5>`;
+        
+        // 🛑 REMOVED: ปุ่มย้อนกลับถูกลบออก
+        
+        resultWrapper.appendChild(container);
+        resultArea.appendChild(resultWrapper);
+        
+    } catch (e) {
+        console.error(e);
+        resultArea.innerHTML = '<div class="text-danger p-3">เกิดข้อผิดพลาดในการโหลดคำขอ หรือคุณไม่มีคำขอรออนุมัติ</div>';
+    }
+}
+/* -------------------- เปิด modal รายละเอียดอุปกรณ์ -------------------- */
+async function openDeviceDetail(deviceId) {
+    // 💡 NEW/FIX: ตรวจสอบ ID ก่อนดำเนินการต่อ
+    if (!deviceId) {
+        showToast('❌ ไม่พบ Device ID', 'danger');
+        return; // หยุดการทำงานถ้าไม่มี ID
+    }
+
+    try {
+      const res = await fetch(`/api/device/${deviceId}`);
+      if (!res.ok) throw new Error('failed to load device');
+      const d = await res.json();
+
+      document.getElementById('detailImage').src = d.DeviceImage ? `/static/uploads/${d.DeviceImage}` : `/static/images/device-placeholder.png`;
+      document.getElementById('detailModel').textContent = d.DeviceName || d.ModelName || '-';
+      document.getElementById('detailBrand').textContent = d.Brand || '-';
+      document.getElementById('detailSN').textContent = d.SerialNumber || '-';
+      
+      const assetNo = d.AssetNo || '-';
+      
+      const snElement = document.getElementById('detailSN');
+      
+      let assetWrapper = document.getElementById('detailAssetNoWrapper');
+      if (assetWrapper) {
+          assetWrapper.remove();
+      }
+
+      // 🟢 NEW: สร้าง wrapper สำหรับ AssetSubType
+      let subTypeWrapper = document.getElementById('detailSubTypeWrapper');
+      if (subTypeWrapper) {
+          subTypeWrapper.remove();
+      }
+      
+      // 🟢 NEW: แสดง Asset No. และ Asset SubType ในโครงสร้างที่เหมาะสม
+      const categoryElement = document.getElementById('detailCategory').parentElement;
+      categoryElement.insertAdjacentHTML('beforebegin', `<div id="detailAssetNoWrapper"><strong>Asset No:</strong> <span id="detailAssetNo">${assetNo}</span></div>`);
+      
+      // 🟢 NEW: เพิ่ม Asset SubType ก่อน Category
+      const subTypeHtml = d.AssetSubType ? `<strong>ประเภทย่อย:</strong> <span id="detailSubType">${d.AssetSubType}</span>` : '';
+      if (subTypeHtml) {
+          categoryElement.insertAdjacentHTML('beforebegin', `<div id="detailSubTypeWrapper">${subTypeHtml}</div>`);
+      }
+      
+      // 🛑 ใช้ translateStatus() ที่คืนค่าเป็น HTML
+      const thaiStatusHtml = translateStatus(d.Status);
+      
+      document.getElementById('detailCategory').textContent = d.Category || '-';
+      document.getElementById('detailNote').textContent = d.Notes || '-';
+      // 🛑 กำหนด innerHTML แทน textContent
+      document.getElementById('detailStatus').innerHTML = thaiStatusHtml; 
+
+      const userWrap = document.getElementById('detailUserWrap');
+      userWrap.innerHTML = '';
+      if (d.CurrentBorrower) {
+        const cb = d.CurrentBorrower; 
+        let html = `<div><strong>กำลังยืมโดย:</strong> ${cb.FullName || '-'} (${cb.UserID || '-'})</div>`;
+        html += `<div class="small text-muted">ยืม: ${cb.BorrowDate || '-'} | คืน: ${cb.ReturnDate || '-'}</div>`;
+        userWrap.innerHTML = html;
+      }
+
+      const approveBtn = document.getElementById('approveBtn');
+      approveBtn.style.display = (window.userRole == '3' && (d.Status === 'pending_borrow' || d.Status === 'pending_return')) ? '' : 'none'; 
+
+      const modalEl = document.getElementById('deviceDetailModal');
+      const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+      modal.show();
+      
+      // **********************************************
+      // 🛑 MODIFIED: ลบ Logic การซ่อน/แสดง summaryCardsContainer ออก
+      // **********************************************
+      document.getElementById('mainResultArea').style.display = '';
+
+      // 🟢 MODIFIED: ปรับ Event Listener ให้จัดการเฉพาะ Modal
+      modalEl.addEventListener('hidden.bs.modal', function handler() {
+          modalEl.removeEventListener('hidden.bs.modal', handler); 
+      });
+      
+    } catch (e) {
+      console.error(e);
+      showToast('ไม่สามารถโหลดรายละเอียดอุปกรณ์ได้', 'danger'); 
+    }
+}
+
+/* -------------------- เปิด approve modal สำหรับ ยืม -------------------- */
+function openApproveFromRequest(requestId) {
+    document.getElementById('approveRequestId').value = requestId;
+    document.getElementById('approveDetails').innerHTML = 'กำลังโหลดรายละเอียด...';
+    
+    document.getElementById('approveForm').setAttribute('data-doc-type', 'borrow');
+    document.getElementById('approveForm').removeAttribute('data-borrow-history-ids'); 
+    document.getElementById('approveForm').removeAttribute('data-device-ids');
+    
+    fetch(`/api/request/${requestId}`) 
+      .then(r => r.ok ? r.json() : Promise.reject(r))
+      .then(data => {
+        
+        const deviceIds = (data.devices || []).map(it => it.DeviceID);
+        document.getElementById('approveForm').setAttribute('data-device-ids', JSON.stringify(deviceIds));
+        
+        const items = (data.devices || []).map(it => `<div><strong>${it.DeviceName}</strong> (${it.Brand || '-'}) x ${it.Quantity}</div>`).join('');
+        const dueDate = data.return_date || '-';
+        
+        document.getElementById('approveDetails').innerHTML = 
+            `<div><strong>กำหนดคืน:</strong> ${dueDate}</div><hr class="my-2">` + 
+            items + 
+            `<div class="small text-muted mt-2">ผู้ขอ: ${data.Requester?.FullName || '-'}</div>`;
+            
+        document.querySelector('#approveModal .modal-title').textContent = 'อนุมัติคำขอยืม';
+        document.getElementById('confirmApproveBtn').textContent = 'อนุมัติ';
+        
+        const modal = new bootstrap.Modal(document.getElementById('approveModal'));
+        modal.show();
+
+      })
+      .catch((e) => {
+        console.error("Error loading request detail for approval:", e);
+        document.getElementById('approveDetails').innerHTML = '<div class="text-danger">ไม่สามารถโหลดรายละเอียดเพื่ออนุมัติได้</div>';
+        const modal = new bootstrap.Modal(document.getElementById('approveModal'));
+        modal.show();
+      });
+}
+
+/* -------------------- เปิด approve modal สำหรับ คืน -------------------- */
+function openApproveReturnFromRequest(requestId) {
+    document.getElementById('approveRequestId').value = requestId;
+    document.getElementById('approveDetails').innerHTML = 'กำลังโหลดรายละเอียด...';
+    
+    document.getElementById('approveForm').removeAttribute('data-device-ids'); 
+    document.getElementById('approveForm').removeAttribute('data-borrow-history-ids'); 
+    document.getElementById('approveForm').setAttribute('data-doc-type', 'return');
+
+    fetch(`/api/request/${requestId}`) 
+      .then(r => r.ok ? r.json() : Promise.reject(r))
+      .then(data => {
+        
+        const borrowHistoryIds = (data.devices || []).map(it => it.BorrowHistoryID);
+        document.getElementById('approveForm').setAttribute('data-borrow-history-ids', JSON.stringify(borrowHistoryIds));
+        
+        const items = (data.devices || []).map(it => `<div><strong>${it.DeviceName}</strong> (BHID: ${it.BorrowHistoryID}) x ${it.Quantity}</div>`).join('');
+        
+        const returnDate = data.return_date || '-'; 
+        
+        document.getElementById('approveDetails').innerHTML = 
+            `<div><strong>วันที่ขอคืน:</strong> ${returnDate}</div><hr class="my-2">` + 
+            items + 
+            `<div class="small text-muted mt-2">ผู้ยื่นคำขอ: ${data.Requester?.FullName || '-'}</div>`;
+            
+        document.querySelector('#approveModal .modal-title').textContent = 'อนุมัติคำขอคืน';
+        document.getElementById('confirmApproveBtn').textContent = 'ยืนยันการคืน';
+        
+        const modal = new bootstrap.Modal(document.getElementById('approveModal'));
+        modal.show();
+
+      })
+      .catch((e) => {
+        console.error("Error loading return request detail for approval:", e);
+        showToast("ไม่สามารถโหลดรายละเอียดคำขอคืนได้", 'danger'); 
+      });
+}
+
+/* -------------------- ยืนยัน approve (รวม Logic ยืม/คืน) -------------------- */
+function handleSubmitApprove(e) {
+    const id = document.getElementById('approveRequestId').value;
+    const formEl = document.getElementById('approveForm');
+    const docType = formEl.getAttribute('data-doc-type') || 'borrow';
+    
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('approveModal'));
+    modal.hide();
+    
+    let payload = {};
+    let endpoint = '';
+    
+    if (docType === 'return') {
+        const bhIdsAttr = formEl.getAttribute('data-borrow-history-ids');
+        let bhIds = [];
+        try { bhIds = JSON.parse(bhIdsAttr || '[]'); } catch (e) { console.error("Failed to parse BH IDs:", e); }
+        
+        if (bhIds.length === 0) {
+            showToast('ไม่มีรายการอุปกรณ์สำหรับอนุมัติคืน', 'warning');
+            return;
+        }
+        
+        payload = { 
+            return_request_id: id,
+            borrow_history_ids: bhIds 
+        };
+        endpoint = '/admin/approve_return';
+
+    } else { // โหมดยืม
+        const deviceIdsAttr = formEl.getAttribute('data-device-ids');
+        let deviceIds = [];
+        try { deviceIds = JSON.parse(deviceIdsAttr || '[]'); } catch (e) { console.error("Failed to parse Device IDs:", e); }
+        
+        if (deviceIds.length === 0) {
+            showToast('ไม่มีรายการอุปกรณ์สำหรับอนุมัติยืม', 'warning');
+            return;
+        }
+
+        payload = { 
+            request_id: id,
+            device_ids: deviceIds 
+        };
+        endpoint = '/admin/approve_borrow';
+    }
+    
+    fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(res => res.json().catch(() => ({ error: 'Response not valid JSON' })))
+    .then(j => {
+      if (j.message) {
+        showToast(j.message, 'success'); 
+        
+        updateCardSummary(); 
+
+        showPendingRequests(docType === 'borrow' ? 'รออนุมัติยืม' : 'รออนุมัติคืน'); 
+      } else {
+        showToast('ผิดพลาดในการอนุมัติ: ' + (j.error || 'ไม่ทราบสาเหตุ'), 'danger'); 
+      }
+    })
+    .catch((e) => {
+      console.error(e);
+      showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'danger');
+    });
+}
+/* -------------------- ฟังก์ชัน render selected devices -------------------- */
+function renderSelected() {
+    const wrap = document.getElementById('selectedItems');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    if (!selected.length) {
+        wrap.innerHTML = '<div class="text-muted">ยังไม่เลือกอุปกรณ์</div>';
+        return;
+    }
+    selected.forEach(it => {
+        const div = document.createElement('div');
+        div.className = 'd-flex align-items-center gap-2 mb-2 border p-2 rounded';
+        const availableText = (typeof it.MaxReturnQty !== 'undefined') ? ` | คืนได้สูงสุด: ${it.MaxReturnQty}` :
+                                     (typeof it.AvailableQty !== 'undefined' ? ` | จำนวนคงเหลือ: ${it.AvailableQty}` : '');
+        
+        const assetSnText = `Asset No: ${it.AssetNo || '-'} | SN: ${it.SerialNumber || '-'}`;
+        const assettypes = `ประเภท: ${it.Category || '-'} | ประเภทย่อย: ${it.AssetSubType || '-'}`;
+        div.innerHTML = `
+            <div class="flex-grow-1">
+                <strong>${it.DeviceName}</strong>
+                <div class="small text-muted">${it.Brand || '-'}</div>
+                <div class="small text-muted">${assetSnText}</div>
+                <div class="small text-muted">${assettypes} ${availableText}</div>
+                <div class="mt-1">
+                    <label class="form-label small mb-0">จำนวนที่เลือก</label>
+                    <input type="number" min="1" ${it.MaxReturnQty ? `max="${it.MaxReturnQty}"` : (it.AvailableQty ? `max="${it.AvailableQty}"` : '')} value="${it.Quantity || 1}"
+                                             onchange="onQuantityChange('${it.DeviceID || ''}', '${it.BorrowHistoryID || ''}', this.value)"
+                                             class="form-control form-control-sm w-50">
+                </div>
+            </div>
+            <div>
+                ${it.BorrowHistoryID ? `<button class="btn btn-sm btn-outline-danger" onclick="removeSelectedByBH('${it.BorrowHistoryID}')">ลบ</button>` :
+                    `<button class="btn btn-sm btn-outline-danger" onclick="removeSelected('${it.DeviceID}')">ลบ</button>`}
+            </div>
+        `;
+        wrap.appendChild(div);
+    });
+}
+
+/* -------------------- onQuantityChange -------------------- */
+function onQuantityChange(deviceId, borrowHistoryId, val) {
+    const q = parseInt(val);
+    if (isNaN(q) || q < 1) return;
+    selected = selected.map(it => {
+        if ((borrowHistoryId && String(it.BorrowHistoryID) === String(borrowHistoryId)) ||
+            (deviceId && String(it.DeviceID) === String(deviceId))) {
+            const max = Number(it.MaxReturnQty || it.AvailableQty || it.Quantity || 1);
+            if (q > max) {
+                showToast(`จำนวนเกินจำนวนสูงสุดที่อนุญาต (${max})`, 'warning'); 
+                return { ...it, Quantity: max };
+            }
+            return { ...it, Quantity: q };
+        }
+        return it;
+    });
+    renderSelected();
+}
+
+function removeSelectedByBH(bhId) {
+    selected = selected.filter(it => String(it.BorrowHistoryID) !== String(bhId));
+    renderSelected();
+}
+
+function removeSelected(id) {
+    selected = selected.filter(it => String(it.DeviceID) !== String(id));
+    renderSelected();
+}
+
+/* -------------------- Load/select devices -------------------- */
+async function loadSelectDevices() {
+    const q = document.getElementById('selSearch')?.value.trim();
+    const cat = document.getElementById('selCategory')?.value;
+    const subcat = document.getElementById('selSubCategory')?.value;
+    
+    const formEl = document.getElementById('createRequestForm');
+    const docType = formEl?.getAttribute('data-doc-type') || 'borrow';
+
+    const selCategory = document.getElementById('selCategory');
+    const selSubCategory = document.getElementById('selSubCategory');
+    const selSearch = document.getElementById('selSearch');
+
+    let url;
+    if (docType === 'return') {
+      url = '/api/my_borrowed_items';
+      if (q) url += `?q=${encodeURIComponent(q)}`;
+
+      if (selCategory) selCategory.style.display = 'none';
+        if (selSubCategory) selSubCategory.style.display = 'none';
+      if (selSearch) selSearch.placeholder = 'ค้นหาอุปกรณ์ที่ยืม...'; 
+      
+    } else {
+      url = '/api/devices?available_only=1';
+      if (cat) url += `&category=${encodeURIComponent(cat)}`;
+      if (q) url += `&model=${encodeURIComponent(q)}`;
+
+      if (selCategory) selCategory.style.display = '';
+        if (selSubCategory) selSubCategory.style.display = '';
+      if (selSearch) selSearch.placeholder = 'ค้นหา...';
+    }
+
+    try {
+      const list = document.getElementById('selectDeviceList');
+      
+      list.style.opacity = 0.5; 
+      list.style.pointerEvents = 'none'; 
+
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('failed to load devices');
+      
+      const data = await res.json();
+      const items = data.items || data || []; 
+      
+      window.latestDeviceList = items || [];
+
+      list.innerHTML = '';
+      
+      let renderedCount = 0;
+
+      list.className = 'row g-3'; 
+      
+      const isReturnMode = docType === 'return';
+
+      (items || []).forEach(d => {
+        
+        const itemId = isReturnMode ? d.BorrowHistoryID : d.DeviceID;
+        const itemIdString = String(itemId);
+        
+        const isSelected = selected.some(s => 
+                                             isReturnMode 
+                                             ? String(s.BorrowHistoryID) === itemIdString 
+                                             : String(s.DeviceID) === itemIdString
+        );
+
+        if (isReturnMode && (!d.BorrowHistoryID || Number(d.AvailableReturnQty || 0) <= 0)) {
+            return; 
+        }
+
+        const img = d.DeviceImage ? `/static/uploads/${d.DeviceImage}` : '/static/images/device-placeholder.png';
+        const clickHandler = `toggleSelection('${docType}', '${itemIdString}')`;
+        
+        const assetNo = d.AssetNo || '-';
+        const serialNo = d.SerialNumber || '-';
+        
+        const rawStatus = isReturnMode ? 'borrowed' : (d.Status || 'available');
+        // 🛑 ใช้ translateStatus() ที่คืนค่าเป็น HTML
+        const statusHtml = translateStatus(rawStatus); 
+        
+        const displayStatus = statusHtml;
+              
+        const detailHtml = isReturnMode ? 
+            `ยืมเมื่อ: ${d.BorrowDate || '-'} | จำนวนที่ยืม: ${d.BorrowedQty || 1} (คงคืนได้: ${d.AvailableReturnQty || 0})` : 
+            `จำนวน: ${d.Quantity ?? d.AvailableQty ?? '-'}`;
+        
+        const col = document.createElement('div');
+        col.className = 'col-md-4';
+
+        col.innerHTML = `
+            <div class="card h-100 card-selection ${isSelected ? 'selected' : ''}" onclick="${clickHandler}">
+                <div class="selection-overlay ${isSelected ? 'checked' : ''}">
+                    <i class="fas fa-check-circle"></i>
+                </div>
+                <div class="device-image-wrap">
+                    <img src="${img}" class="device-image" alt="${d.DeviceName}">
+                </div>
+                <div class="card-body">
+                    <h6 class="card-title">${d.DeviceName}</h6>
+                    <div class="small text-muted">ยี่ห้อ: ${d.Brand || '-'}</div>
+                    <div class="small text-muted">ประเภท: ${d.Category || '-'}</div>
+                       <div class="small text-muted">ประเภทย่อย: ${d.AssetSubType || '-'}</div>
+                    <div class="small text-muted">Asset No: ${assetNo} | SN: ${serialNo}</div> 
+                    <div class="small text-muted">${detailHtml}</div>
+                    <div class="mt-1">สถานะ: ${displayStatus}</div> 
+                </div>
+            </div>
+        `;
+        list.appendChild(col);
+        renderedCount++;
+        
+      });
+      
+      if (renderedCount === 0) {
+          list.className = 'row g-3'; 
+          list.innerHTML = `<div class="col-12 text-center text-muted p-5">
+              ไม่พบอุปกรณ์ที่ ${isReturnMode ? 'อยู่ระหว่างการยืมและพร้อมคืน' : 'พร้อมให้ยืม'}
+          </div>`;
+      }
+      
+      list.style.opacity = 1;
+      list.style.pointerEvents = 'auto';
+
+
+    } catch (e) {
+      console.error(e);
+      const list = document.getElementById('selectDeviceList');
+      list.innerHTML = `<div class="col-12 text-center text-danger p-5">เกิดข้อผิดพลาดในการโหลดอุปกรณ์</div>`;
+      list.style.opacity = 1; 
+      list.style.pointerEvents = 'auto';
+    }
+}
+/* -------------------- เลือกอุปกรณ์ -------------------- */
+function toggleSelection(docType, itemId) {
+    const isReturnMode = docType === 'return';
+    const itemIdString = String(itemId);
+    
+    const existingIndex = selected.findIndex(item => 
+        isReturnMode 
+        ? String(item.BorrowHistoryID) === itemIdString 
+        : String(item.DeviceID) === itemIdString
+    );
+    
+    const cardElement = document.querySelector(`.card-selection[onclick*="'${itemIdString}'"]`);
+    
+    if (existingIndex !== -1) {
+        // ยกเลิกการเลือก
+        selected.splice(existingIndex, 1);
+        if (cardElement) {
+            cardElement.classList.remove('selected');
+            cardElement.querySelector('.selection-overlay').classList.remove('checked');
+        }
+    } else {
+        // เลือกรายการ
+        const d = (window.latestDeviceList || []).find(item => 
+            isReturnMode 
+            ? String(item.BorrowHistoryID) === itemIdString 
+            : String(item.DeviceID) === itemIdString
+        );
+        
+        if (!d) return;
+
+        if (isReturnMode) {
+            selected.push({
+                BorrowHistoryID: d.BorrowHistoryID,
+                DeviceID: d.DeviceID,
+                DeviceName: d.DeviceName,
+                Brand: d.Brand,
+                SerialNumber: d.SerialNumber,
+                Category: d.Category,
+                assetSubType: d.AssetSubType,
+                AssetNo: d.AssetNo, 
+                Quantity: 1,
+                MaxReturnQty: Number(d.AvailableReturnQty ?? d.BorrowedQty ?? 1)
+            });
+        } else {
+            selected.push({
+                DeviceID: d.DeviceID,
+                DeviceName: d.DeviceName,
+                Brand: d.Brand,
+                SerialNumber: d.SerialNumber,
+                Category: d.Category,
+                assetSubType: d.AssetSubType,
+                AssetNo: d.AssetNo, 
+                Quantity: 1,
+                AvailableQty: d.Quantity ?? d.AvailableQty ?? d.QuantityAvailable
+            });
+        }
+
+        if (cardElement) {
+            cardElement.classList.add('selected');
+            cardElement.querySelector('.selection-overlay').classList.add('checked');
+        }
+    }
+    
+    renderSelected();
+}
+/* -------------------- ส่งคำขอ (ยืม / คืน) -------------------- */
+async function handleSubmitRequest() {
+    const formEl = document.getElementById('createRequestForm');
+    const docType = formEl?.getAttribute('data-doc-type') || 'borrow';
+
+    if (!selected.length) { 
+        showToast('กรุณาเลือกอุปกรณ์', 'warning'); 
+        return; 
+    }
+
+    // ---------- validation ----------
+    for (const it of selected) {
+        const requested = Number(it.Quantity || 1);
+        if (docType === 'return') {
+            const max = Number(it.MaxReturnQty || it.AvailableReturnQty || it.BorrowedQty || 1);
+            if (!Number.isFinite(requested) || requested < 1 || requested > max) { 
+                showToast(`จำนวนสำหรับ ${it.DeviceName} ไม่ถูกต้อง หรือมากกว่าจำนวนที่คืนได้ (${max})`, 'warning'); 
+                return; 
+            }
+        } else {
+            const avail = Number(it.AvailableQty ?? it.QuantityAvailable ?? it.Quantity ?? 1);
+            if (!Number.isFinite(requested) || requested < 1 || (typeof it.AvailableQty !== 'undefined' && requested > avail)) { 
+                showToast(`จำนวนสำหรับ ${it.DeviceName} ไม่ถูกต้อง หรือมากกว่าจำนวนคงเหลือ (${avail})`, 'warning'); 
+                return; 
+            }
+        }
+    }
+
+    // ---------- สร้าง payload ----------
+    let payload = {}; 
+    
+    if (docType === 'borrow') {
+        const submittedItems = selected.map(it => {
+            const deviceId = it.DeviceID;
+            const qty = Number(it.Quantity || 1);
+            if (!deviceId || (typeof deviceId === 'number' && deviceId <= 0)) {
+                console.error('Skipping item with missing or invalid DeviceID:', it);
+                return null;
+            }
+            return {
+                device_id: deviceId,
+                qty: qty
+            };
+        }).filter(item => item !== null);
+
+        if (submittedItems.length === 0 && selected.length > 0) {
+            showToast('เกิดข้อผิดพลาดในการดึงข้อมูล ID อุปกรณ์ กรุณาลองใหม่อีกครั้ง', 'danger');
+            return;
+        }
+
+        payload = {
+            user_id: userId,
+            doc_type: 'borrow',
+            borrow_type: document.getElementById('borrowFor').value === 'other' ? 'for_other' : 'self',
+            employee_code: document.getElementById('employeeCode').value || null,
+            borrow_date: document.getElementById('borrowDate').value || null,
+            return_date: document.getElementById('returnDate').value || null,
+            note: document.getElementById('docNote').value || '',
+            items: submittedItems, 
+        };
+    } else { // คืนอุปกรณ์
+        const returnedItems = selected.map(it => {
+            const deviceId = it.DeviceID;
+            const qty = Number(it.Quantity || 1);
+            const borrowHistoryId = it.BorrowHistoryID;
+
+            if (!deviceId || !borrowHistoryId) {
+                console.error('Skipping return item with missing IDs:', it);
+                return null;
+            }
+            
+            return {
+                borrow_history_id: borrowHistoryId,
+                device_id: deviceId,
+                qty: qty
+            };
+        }).filter(item => item !== null);
+
+
+        payload = {
+            user_id: userId,
+            doc_type: 'return',
+            return_type: document.getElementById('returnFor').value === 'other' ? 'for_other' : 'self',
+            employee_code: document.getElementById('employeeCode').value || null,
+            note: document.getElementById('docNote').value || '',
+            items: returnedItems,
+            return_date: document.getElementById('returnDate').value || null,
+        };
+    }
+
+    const endpoint = docType === 'borrow' ? '/borrow' : '/return_request';
+
+    try {
+        const r = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        const j = await r.json().catch(() => ({ error: 'Response not valid JSON' }));
+
+        if (r.ok) {
+            showToast(j.message || (docType === 'borrow' ? '✅ ส่งคำขอยืมเรียบร้อย' : '✅ ส่งคำขอคืนเรียบร้อย'), 'success'); 
+            selected = [];
+            renderSelected();
+
+            const createModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('createRequestModal'));
+            createModal.hide();
+
+            await updateCardSummary();
+
+            showPendingRequests(docType === 'borrow' ? 'รออนุมัติยืม' : 'รออนุมัติคืน');
+        } else {
+            showToast('ผิดพลาด: ' + (j.error || r.statusText), 'danger'); 
+        }
+    } catch (e) {
+        console.error(e);
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อ', 'danger'); 
+    }
+}
+/* -------------------- ฟังก์ชันลบคำขอ (สำหรับ Admin) -------------------- */
+async function deleteRequest(id) {
+    if (!id) return;
+    
+    try {
+        const res = await fetch(`/api/delete_request/${id}`, { method: 'DELETE' });
+        const j = await res.json().catch(() => ({ error: 'Response not valid JSON' }));
+
+        if (res.ok) {
+            showToast(j.message || '✅ ลบคำขอ #' + id + ' เรียบร้อยแล้ว', 'success'); 
+            
+            const detailModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('summaryDetailModal'));
+            detailModal.hide();
+
+            await updateCardSummary();
+
+            showPendingRequests();
+        } else {
+            showToast('ผิดพลาดในการลบคำขอ: ' + (j.error || res.statusText), 'danger'); 
+        }
+    } catch(e) {
+        console.error(e);
+        showToast('เกิดข้อผิดพลาดในการเชื่อมต่อเพื่อลบคำขอ', 'danger'); 
+    }
+}
+
+/* -------------------- ฟังก์ชันใหม่: อัปเดตตัวเลขสรุปบน Card -------------------- */
+async function updateCardSummary() {
+    try {
+        const res = await fetch('/api/summary_counts'); 
+        if (!res.ok) throw new Error('Failed to fetch summary counts');
+        const counts = await res.json();
+        
+        // อัปเดตตัวเลขใน Cards (สมมติว่ามี data-target-name)
+        document.querySelectorAll('[data-target-name]').forEach(el => {
+            const targetName = el.getAttribute('data-target-name');
+            if (counts[targetName] !== undefined) {
+                el.textContent = counts[targetName];
+            }
+        });
+
+        // อัปเดตตัวเลขใน Badge ที่ Header (สมมติว่ามี Badge HTML ที่มีคลาสเหล่านี้)
+        const pendingBorrowBadge = document.querySelector('.badge[data-type="รออนุมัติยืม"] .badge-count');
+        const pendingReturnBadge = document.querySelector('.badge[data-type="รออนุมัติคืน"] .badge-count');
+        
+        if (pendingBorrowBadge) {
+             pendingBorrowBadge.textContent = counts.pending_borrow ?? 0;
+        }
+        if (pendingReturnBadge) {
+             pendingReturnBadge.textContent = counts.pending_return ?? 0;
+        }
+
+    } catch (e) {
+        console.error("Error updating card summary:", e);
+    }
+}
+/* -------------------- ฟังก์ชันใหม่: เปิด Modal ดูรูปภาพใหญ่ -------------------- */
+function openImageModal(imgSrc, deviceName) {
+    const modalEl = document.getElementById('imageViewerModal');
+    const modalImage = document.getElementById('imageViewerContent');
+    const modalTitle = document.getElementById('imageViewerModalTitle');
+    
+    modalImage.src = imgSrc;
+    modalTitle.textContent = deviceName;
+
+    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    modal.show();
+}
+</script>
+
+<style>
+    
+/* ==================== Variables (Theme Support) ==================== */
+/* Custom variables for border/background that adapt to light/dark mode */
+:root {
+    --app-card-bg: #fff;
+    --app-card-border: #ddd;
+    --app-body-bg: #f8f9fa;
+    --app-text-muted: #6c757d;
+}
+
+[data-bs-theme="dark"] {
+    --app-card-bg: #212529; /* Dark background for cards */
+    --app-card-border: #495057; /* Lighter border for contrast */
+    --app-body-bg: #343a40; /* Slightly lighter than body for contrast */
+    --app-text-muted: #adb5bd;
+}
+
+/* ==================== Custom Buttons (btn-view) ==================== */
+.btn-view {
+    display: inline-block;
+    font-weight: 400;
+    line-height: 1.5;
+    text-align: center;
+    text-decoration: none;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid transparent;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+    border-radius: 0.5rem;
+    transition: color 0.15s ease-in-out, background-color 0.15s ease-in-out, border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+.btn-view:hover {
+    filter: brightness(1.1);
+    text-decoration: none;
+    color: inherit;
+}
+
+/* ==================== Card Info บนหน้า (Cards Section) ==================== */
+.card { border-radius:0.5rem; } /* สำหรับ Card ทั่วไป */
+.card-clickable {
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    border-radius: 0.75rem;
+    border: 1px solid var(--app-card-border);
+    background-color: var(--app-card-bg);
+}
+.card-clickable:hover { 
+    transform: translateY(-5px); /* เลื่อนขึ้นเล็กน้อยเมื่อโฮเวอร์ */
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+}
+[data-bs-theme="dark"] .card-clickable:hover {
+    box-shadow: 0 5px 15px rgba(255,255,255,0.1);
+}
+
+/* ปรับสีตัวเลขและไอคอนใน Card ให้เข้ากับ Theme */
+.card-body .h4.text-primary { color: var(--bs-primary) !important; }
+.card-body .h4.text-success { color: var(--bs-success) !important; }
+.card-body .h4.text-warning { color: var(--bs-warning) !important; }
+.card-body .h4.text-info { color: var(--bs-info) !important; }
+
+/* ==================== Device Image & Details ==================== */
+.device-image-wrap {
+    width: 100%;
+    height: 180px; 
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--app-body-bg); 
+    border-bottom: 1px solid var(--app-card-border);
+}
+.device-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain; 
+}
+.device-detail-image-wrapper {
+    width: 100%;
+    height: 300px; 
+    background: var(--app-body-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--app-card-border);
+}
+
+.device-detail-image {
+    width: 100%;
+    height: 100%;
+    object-fit: contain; 
+}
+
+/* ==================== Device Selection Cards ==================== */
+.card-selection {
+    position: relative;
+    cursor: pointer;
+    border: 2px solid var(--app-card-border);
+    transition: all 0.2s ease-in-out;
+    border-radius: 0.5rem;
+}
+
+/* เอฟเฟกต์เมื่อเลือกแล้ว */
+.card-selection.selected {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+}
+[data-bs-theme="dark"] .card-selection.selected {
+    border-color: #0d6efd; 
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.8);
+}
+
+/* Overlay สำหรับเครื่องหมายถูก */
+.selection-overlay {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--app-card-bg); /* ปรับพื้นหลังให้เข้ากับ Card */
+    color: var(--bs-success); /* ใช้สีเขียวของ Bootstrap */
+    border-radius: 50%;
+    font-size: 1.5rem;
+    z-index: 10;
+    visibility: hidden; /* ซ่อนเริ่มต้น */
+}
+
+.selection-overlay.checked {
+    visibility: visible;
+}
+.selection-overlay.checked i {
+    text-shadow: 0 0 5px rgba(0, 0, 0, 0.5);
+}
+
+
+/* ==================== Responsive ==================== */
+@media (max-width: 768px) {
+    .card-clickable .h4 { font-size: 1.2rem; }
+    .card-body .small { font-size: 0.75rem; }
+}
+/* ==================== Status Colors (New Classes) ==================== */
+.status-available { 
+    color: var(--bs-success) !important; /* พร้อมยืม: สีเขียว */
+    font-weight: bold; 
+} 
+.status-borrowed { 
+    color: var(--bs-danger) !important; /* อยู่ระหว่างยืม: สีแดง */
+    font-weight: bold; 
+} 
+.status-pending-borrow { 
+    color: var(--bs-warning) !important; /* รออนุมัติยืม: สีส้ม/เหลือง */
+    font-weight: bold; 
+} 
+.status-pending-return { 
+    color: var(--bs-info) !important; /* รออนุมัติคืน: สีฟ้า */
+    font-weight: bold; 
+} 
+.status-maintenance { 
+    color: var(--bs-secondary) !important; /* อยู่ระหว่างซ่อมบำรุง: สีเทา */
+    font-weight: bold; 
+} 
+.status-retired { 
+    color: var(--bs-dark) !important; /* จำหน่ายแล้ว: สีเข้ม */
+    font-weight: bold; 
+} 
+.status-default { 
+    color: var(--app-text-muted) !important; /* สถานะอื่นๆ: สีอ่อน */
+}
+
+/* ==================== 🛑 NEW/MODIFIED: SLIDE-UP ANIMATION CSS for mainResultArea 🛑 ==================== */
+
+/* 1. กำหนด Animation Keyframes สำหรับ Modal (อันเดิมใช้ได้ดี) */
+@keyframes slideInUp {
+  0% {
+    transform: translate(0, 100vh); /* เริ่มต้นจากด้านล่างสุดของ viewport */
+    opacity: 0;
+  }
+  100% {
+    transform: translate(0, 0); /* เลื่อนขึ้นไปยังตำแหน่งเดิม */
+    opacity: 1;
+  }
+}
+
+/* 2. กำหนด Animation Keyframes สำหรับ Result Area */
+@keyframes slideInResult {
+  0% {
+    transform: translateY(50px); /* เริ่มต้นจากด้านล่าง 50px */
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0); /* เลื่อนขึ้นไปยังตำแหน่งเดิม */
+    opacity: 1;
+  }
+}
+
+/* 3. คลาสสำหรับใช้กับผลลัพธ์ */
+.slide-in-result {
+    /* ใช้ forwards เพื่อให้คงสถานะ 100% เมื่อ animation จบ */
+    animation: slideInResult 0.5s ease-out forwards;
+}
+
+/* 4. Overriding Bootstrap's default transition styles for Modals */
+.modal.fade .modal-dialog {
+  transition: none !important; 
+  transform: none !important;
+}
+.modal.show .modal-dialog {
+  animation: slideInUp 0.5s ease-out forwards;
+}
+.modal:not(.show) .modal-dialog {
+  transform: translate(0, 100vh) !important; 
+}
+</style>
+{% endblock %}

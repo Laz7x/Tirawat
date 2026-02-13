@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}โปรไฟล์ของฉัน{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <h3>👤 โปรไฟล์ของฉัน</h3>
+
+  {% if user %}
+  <div class="card shadow-sm mt-3">
+    <div class="card-body">
+      <table class="table table-borderless">
+        <tbody>
+          <tr>
+            <th scope="row">Employee ID</th>
+            <td>{{ user.EmployeeCode }}</td>
+          </tr>
+          <tr>
+            <th scope="row">ชื่อ-นามสกุล</th>
+            <td>{{ user.FullName }}</td>
+          </tr>
+          <tr>
+            <th scope="row">ตำแหน่ง / Role</th>
+            <td>{{ role_name }}</td>
+          </tr>
+          <tr>
+            <th scope="row">อีเมล</th>
+            <td>{{ user.Email or '-' }}</td>
+          </tr>
+          <tr>
+            <th scope="row">เบอร์โทร</th>
+            <td>{{ user.Phone or '-' }}</td>
+          </tr>
+          <tr>
+            <th scope="row">แผนก / Department</th>
+            <td>{{ user.Department or '-' }}</td>
+          </tr>
+          <tr>
+            <th scope="row">ตำแหน่งงาน / Position</th>
+            <td>{{ user.Position or '-' }}</td>
+          </tr>
+          <tr>
+            <th scope="row">วันที่สร้างบัญชี</th>
+            <td>{{ user.CreatedAt.strftime('%d/%m/%Y %H:%M') }}</td>
+          </tr>
+          <tr>
+            <th scope="row">อัปเดตล่าสุด</th>
+            <td>{{ user.UpdatedAt.strftime('%d/%m/%Y %H:%M') if user.UpdatedAt else '-' }}</td>
+          </tr>
+          <tr>
+            <th scope="row">สถานะ</th>
+            <td>
+              {% if user.IsActive %}
+                <span class="badge bg-success">Active</span>
+              {% else %}
+                <span class="badge bg-secondary">Inactive</span>
+              {% endif %}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+    <div class="alert alert-danger">❌ ไม่พบข้อมูลผู้ใช้</div>
+  {% endif %}
+</div>
+{% endblock %}

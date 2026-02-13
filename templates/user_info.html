@@ -1,0 +1,481 @@
+{% extends "base.html" %}
+{% block title %}จัดการข้อมูลพนักงาน{% endblock %}
+
+{% block content %}
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" />
+<style>
+    /* --- ✨ Animation --- */
+    @keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-up { animation: slideUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94) both; }
+    .delay-1 { animation-delay: 0.1s; }
+
+    /* -----------------------------------------------------------
+       ✅ [FIX] ป้องกัน Select2 บัง Navbar และรองรับโหมดมืด
+       ----------------------------------------------------------- */
+    
+    .navbar { position: relative; z-index: 1070 !important; }
+
+    /* ปรับ Layer ของ Select2 ให้เหมาะสม */
+    .select2-container { z-index: 1 !important; }
+    .modal-open .select2-container { z-index: 1060 !important; }
+    .select2-container--open { z-index: 9999 !important; }
+
+    /* 🌙 ปรับแต่ง Select2 สำหรับโหมดมืด (High Contrast) */
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection {
+        background-color: #2b3035 !important;
+        color: #ffffff !important;
+        border-color: #495057 !important;
+    }
+
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-dropdown {
+        background-color: #212529 !important;
+        border-color: var(--bs-primary) !important;
+        color: #ffffff !important;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-results__option {
+        color: #dee2e6 !important;
+    }
+
+    /* สีตอน Hover หรือเลือกรายการในโหมดมืด */
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-results__option--highlighted[aria-selected] {
+        background-color: var(--bs-primary) !important;
+        color: #ffffff !important;
+    }
+
+    /* ช่องค้นหาภายใน Select2 Dropdown */
+    [data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-search__field {
+        background-color: #343a40 !important;
+        border-color: #495057 !important;
+        color: #ffffff !important;
+    }
+
+    /* -----------------------------------------------------------
+       🔘 ปุ่มและองค์ประกอบหน้าจอ (Adaptive Design)
+       ----------------------------------------------------------- */
+    .btn-back-main {
+        background-color: var(--bs-secondary-bg);
+        border: 1px solid var(--bs-border-color);
+        color: var(--bs-body-color);
+        border-radius: 12px; padding: 8px 18px;
+        font-weight: 600; text-decoration: none;
+        display: inline-flex; align-items: center; gap: 10px;
+        transition: all 0.3s; box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .btn-back-main:hover { 
+        background-color: var(--bs-tertiary-bg); 
+        color: var(--bs-primary); 
+        transform: translateY(-2px); 
+    }
+
+    .pagination .page-link { 
+        color: var(--bs-primary); 
+        border-radius: 5px; margin: 0 2px; 
+        border: 1px solid var(--bs-border-color); 
+        background-color: var(--bs-body-bg); 
+    }
+    .pagination .page-item.active .page-link { 
+        background-color: var(--bs-primary); 
+        border-color: var(--bs-primary); 
+        color: #fff; 
+    }
+
+    .btn-action-table {
+        width: 35px; height: 35px;
+        display: flex; align-items: center; justify-content: center;
+        border-radius: 8px; transition: 0.2s;
+        background-color: var(--bs-tertiary-bg);
+        border: 1px solid var(--bs-border-color);
+        color: var(--bs-body-color);
+    }
+    .btn-action-table:hover { transform: translateY(-2px); color: white !important; }
+    .btn-edit-table:hover { background-color: var(--bs-primary); }
+    .btn-delete-table:hover { background-color: var(--bs-danger); }
+
+    .modal-content { background-color: var(--bs-body-bg); border: 1px solid var(--bs-border-color-translucent); }
+    .form-control, .form-select { background-color: var(--bs-body-bg); color: var(--bs-body-color); border-color: var(--bs-border-color); }
+</style>
+
+<div id="users-data-bridge" 
+     data-users='{{ users | tojson | safe }}' 
+     data-structure='{{ structure | tojson | safe }}' 
+     style="display: none;"></div>
+
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 animate-up">
+        <h4 class="fw-bold m-0 text-body"><i class="fas fa-users-cog me-2 text-primary"></i>บัญชีผู้ใช้งานในระบบ</h4>
+        <a href="{{ url_for('admin_settings') }}" class="btn-back-main shadow-sm">
+            <i class="fas fa-th-large"></i> กลับหน้าหลัก
+        </a>
+    </div>
+
+    <div class="card shadow-sm border-0 mb-4 p-3 animate-up delay-1" style="background-color: var(--bs-secondary-bg);">
+        <div class="row align-items-center g-3">
+            <div class="col-md-4">
+                <p class="text-secondary mb-0 small">จัดการพนักงาน (แสดงหน้าละ 20 รายการ)</p>
+            </div>
+            <div class="col-md-4">
+                <div class="input-group">
+                    <span class="input-group-text bg-body border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" id="userSearchInput" class="form-control bg-body border-start-0 shadow-none" placeholder="ค้นหาชื่อ, รหัส, แผนก...">
+                </div>
+            </div>
+            <div class="col-md-4 d-flex justify-content-end">
+                <div id="paginationContainerTop"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm border-0 animate-up delay-1 overflow-hidden" style="border-radius: 15px; background-color: var(--bs-body-bg);">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle table-sm mb-0">
+                <thead class="table-light" style="--bs-table-bg: var(--bs-tertiary-bg); --bs-table-color: var(--bs-body-color);">
+                    <tr>
+                        <th class="ps-3 py-3">ID</th>
+                        <th>ชื่อ-นามสกุล / รหัส</th>
+                        <th>อีเมล / เบอร์</th>
+                        <th>แผนก / ตำแหน่ง</th>
+                        <th>สิทธิ์การใช้งาน</th>
+                        <th class="text-center">จัดการ</th>
+                    </tr>
+                </thead>
+                <tbody id="userTableBody" class="text-body border-top-0"></tbody>
+            </table>
+        </div>
+        <div id="paginationContainerBottom" class="px-3 py-3 border-top" style="background-color: var(--bs-secondary-bg);"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <form id="editUserForm" class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-primary text-white py-3 border-0">
+                <h5 class="modal-title fw-bold"><i class="fas fa-user-edit me-2"></i>แก้ไขข้อมูลพนักงาน</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <input type="hidden" name="UserID" id="editUserID">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">ชื่อ-นามสกุล</label>
+                        <input class="form-control" name="fullname" id="editFullName" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">รหัสพนักงาน</label>
+                        <input class="form-control" name="employeecode" id="editEmployeeCode" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">อีเมล</label>
+                        <input type="email" class="form-control" name="email" id="editEmail" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">เบอร์โทรศัพท์</label>
+                        <input type="text" class="form-control phone-mask" name="phone" id="editPhone" required maxlength="10">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">แผนก</label>
+                        <select class="form-select select2-modal" name="department" id="editDepartment" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">ตำแหน่ง</label>
+                        <select class="form-select select2-modal" name="position" id="editPosition" required></select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-secondary">สิทธิ์การใช้งาน</label>
+                        <select class="form-select select2-modal" name="role" id="editRole" required>
+                            <option value="1">พนักงาน (User)</option>
+                            <option value="2">HR (ฝ่ายบุคคล)</option>
+                            <option value="3">Admin (ผู้ดูแลระบบ)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold small text-primary">เปลี่ยนรหัสผ่าน (ว่างไว้ถ้าไม่เปลี่ยน)</label>
+                        <div class="input-group">
+                            <input type="password" class="form-control border-end-0 shadow-none" name="new_password" id="editNewPassword" minlength="6">
+                            <span class="input-group-text bg-body border-start-0" id="toggleEditPassword" style="cursor: pointer;"><i class="fas fa-eye text-muted"></i></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-top-0 py-3">
+                <button type="button" class="btn btn-light rounded-pill px-4 border" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="submit" class="btn btn-primary rounded-pill px-4 shadow-none">บันทึกการแก้ไข</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white py-3 border-0">
+                <h5 class="modal-title fw-bold">ยืนยันการลบ</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body text-center p-4">
+                <p class="fs-5 mb-0 text-body">คุณต้องการลบพนักงาน <br><strong id="deleteUserName" class="text-danger"></strong> ใช่หรือไม่?</p>
+            </div>
+            <div class="modal-footer border-0 justify-content-center">
+                <button type="button" class="btn btn-light rounded-pill px-4 border" data-bs-dismiss="modal">ยกเลิก</button>
+                <button type="button" class="btn btn-danger rounded-pill px-4 shadow-none" id="confirmDeleteUserBtn">ยืนยันการลบ</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    let allUsers = [];
+    let filteredUsers = [];
+    let DEPT_STRUCTURE = {}; 
+    let currentPage = 1;
+    const itemsPerPage = 20;
+
+    $(document).ready(function() {
+        const dataBridge = document.getElementById('users-data-bridge');
+        if (dataBridge) {
+            if (dataBridge.dataset.users) allUsers = JSON.parse(dataBridge.dataset.users);
+            if (dataBridge.dataset.structure) DEPT_STRUCTURE = JSON.parse(dataBridge.dataset.structure);
+            filteredUsers = [...allUsers];
+        }
+
+        renderUserTable();
+        initDeptDropdown();
+
+        $("#userSearchInput").on("keyup", function() {
+            const val = $(this).val().toUpperCase();
+            filteredUsers = allUsers.filter(u => 
+                (u.FullName && u.FullName.toUpperCase().includes(val)) || 
+                (u.EmployeeCode && u.EmployeeCode.toUpperCase().includes(val)) || 
+                (u.Department && u.Department.toUpperCase().includes(val))
+            );
+            currentPage = 1;
+            renderUserTable();
+        });
+
+        $('#toggleEditPassword').on('click', function() {
+            const field = document.getElementById('editNewPassword');
+            field.type = field.type === 'password' ? 'text' : 'password';
+            $(this).find('i').toggleClass('fa-eye fa-eye-slash');
+        });
+
+        $('#editDepartment').on('change', function() { 
+            populatePosition('editPosition', $(this).val()); 
+        });
+
+        $('#editUserForm').on('submit', async function(e) {
+            e.preventDefault();
+            const data = Object.fromEntries(new FormData(this).entries());
+            try {
+                const res = await fetch('/api/user/update', { 
+                    method: 'POST', 
+                    headers: {'Content-Type': 'application/json'}, 
+                    body: JSON.stringify(data)
+                });
+                const json = await res.json();
+                if(json.success) { 
+                    showToast("✅ อัปเดตข้อมูลสำเร็จ", "success"); 
+                    setTimeout(() => location.reload(), 1200); 
+                } else { 
+                    showToast("❌ " + json.message, "danger"); 
+                }
+            } catch(e) { showToast("❌ อัปเดตล้มเหลว", "danger"); }
+        });
+
+        $('#confirmDeleteUserBtn').on('click', async function() {
+            const id = $(this).data('user-id');
+            try {
+                const res = await fetch(`/api/user/delete/${id}`, { method: 'POST' });
+                const json = await res.json();
+                if(json.success) { 
+                    showToast("🗑️ ลบข้อมูลเรียบร้อย", "success"); 
+                    setTimeout(() => location.reload(), 1200); 
+                }
+            } catch(e) { showToast("❌ ลบไม่สำเร็จ", "danger"); }
+        });
+
+        $('.phone-mask').on('input', function() { this.value = this.value.replace(/[^0-9]/g, ''); });
+    });
+
+    // 🎯 แก้ไข: ดึงชื่อแผนกแบบ Unique (ชื่อซ้ำให้โชว์แค่อันเดียว)
+    function initDeptDropdown() {
+        const $deptSelect = $('#editDepartment');
+        $deptSelect.empty().append('<option value="" disabled selected>เลือกแผนก</option>');
+        
+        // กรองชื่อแผนกที่ไม่ซ้ำกันจากโครงสร้างข้อมูล
+        const uniqueDeptNames = [...new Set(Object.keys(DEPT_STRUCTURE))].sort();
+        
+        uniqueDeptNames.forEach(deptName => {
+            $deptSelect.append(`<option value="${deptName}">${deptName}</option>`);
+        });
+    }
+
+    // 🎯 แก้ไข: รวบรวมตำแหน่งงานจากทุกรหัสที่มีชื่อแผนกตรงกัน
+    function populatePosition(posId, selectedDept, selectedPos = null) {
+        const $posSelect = $('#' + posId);
+        $posSelect.empty().append('<option value="" disabled selected>เลือกตำแหน่ง</option>');
+        
+        let aggregatedPositions = [];
+        // วนลูปหาทุก Key ในโครงสร้างที่ชื่อแผนกตรงกับที่เลือก
+        Object.keys(DEPT_STRUCTURE).forEach(deptKey => {
+            if (deptKey === selectedDept) {
+                aggregatedPositions = aggregatedPositions.concat(DEPT_STRUCTURE[deptKey]);
+            }
+        });
+
+        // Unique Positions และตัดช่องว่าง
+        const uniquePositions = [...new Set(aggregatedPositions.map(p => p.trim()))].sort();
+
+        uniquePositions.forEach(pos => { 
+            $posSelect.append(`<option value="${pos}" ${pos === selectedPos ? 'selected' : ''}>${pos}</option>`); 
+        });
+        $posSelect.trigger('change');
+    }
+
+    async function openEditUserModal(id) {
+        try {
+            const res = await fetch(`/api/user/${id}`);
+            const u = await res.json();
+            $('#editUserID').val(u.UserID); 
+            $('#editFullName').val(u.FullName); 
+            $('#editEmployeeCode').val(u.EmployeeCode); 
+            $('#editEmail').val(u.Email); 
+            $('#editPhone').val(u.Phone);
+
+            const modal = new bootstrap.Modal(document.getElementById('editUserModal'));
+            modal.show();
+
+            $('#editUserModal').one('shown.bs.modal', function () {
+                // Initialize Select2 พร้อม dropdownParent เพื่อให้แสดงทับ Modal ได้
+                $('.select2-modal').select2({ 
+                    theme: 'bootstrap-5', 
+                    width: '100%', 
+                    dropdownParent: $('#editUserModal') 
+                });
+                
+                $('#editDepartment').val(u.Department).trigger('change');
+                setTimeout(() => { 
+                    populatePosition('editPosition', u.Department, u.Position); 
+                    $('#editRole').val(u.Role).trigger('change'); 
+                }, 200); // เพิ่ม Delay เล็กน้อยเพื่อให้ตรรกะ Aggregate ทำงานทัน
+            });
+        } catch (e) { showToast("❌ โหลดข้อมูลผิดพลาด", "danger"); }
+    }
+
+    function renderUserTable() {
+        const tbody = $("#userTableBody");
+        tbody.empty();
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const paginatedItems = filteredUsers.slice(startIndex, startIndex + itemsPerPage);
+
+        if (paginatedItems.length === 0) {
+            tbody.append('<tr><td colspan="6" class="text-center py-5 text-muted">ไม่พบข้อมูลพนักงาน</td></tr>');
+            renderPagination(0);
+            return;
+        }
+
+        paginatedItems.forEach(u => {
+            const roleValue = u.Role ? Number(u.Role) : 1; 
+            let role_display = '';
+            let badge_class = '';
+
+            if (roleValue === 3) {
+                role_display = 'Admin (ผู้ดูแลระบบ)';
+                badge_class = 'danger';
+            } else if (roleValue === 2) {
+                role_display = 'HR (ฝ่ายบุคคล)';
+                badge_class = 'info';
+            } else {
+                role_display = 'พนักงาน (User)';
+                badge_class = 'secondary';
+            }
+
+            tbody.append(`
+                <tr>
+                    <td class="ps-3 text-secondary">#${u.UserID}</td>
+                    <td>
+                        <div class="fw-bold text-body">${u.FullName}</div>
+                        <div class="small text-muted">${u.EmployeeCode}</div>
+                    </td>
+                    <td>
+                        <div class="small text-body">${u.Email}</div>
+                        <div class="small text-secondary">${u.Phone || '-'}</div>
+                    </td>
+                    <td>
+                        <div class="small fw-bold text-primary">${u.Department || '-'}</div>
+                        <div class="small text-muted">${u.Position || '-'}</div>
+                    </td>
+                    <td>
+                        <span class="badge bg-${badge_class}-subtle text-${badge_class} border border-${badge_class}-subtle px-3">
+                            ${role_display}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <div class="d-flex gap-2 justify-content-center">
+                            <button class="btn-action-table btn-edit-table text-primary shadow-sm" onclick="openEditUserModal('${u.UserID}')" title="แก้ไข">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-action-table btn-delete-table text-danger shadow-sm" onclick="showDeleteConfirm('${u.UserID}','${u.FullName}')" title="ลบ">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>`);
+        });
+        renderPagination(filteredUsers.length);
+    }
+
+    function renderPagination(totalItems) {
+        const totalPages = Math.ceil(totalItems / itemsPerPage);
+        const top = $("#paginationContainerTop");
+        const bottom = $("#paginationContainerBottom");
+        top.empty(); bottom.empty();
+        if (totalPages <= 1) return;
+
+        let html = `<ul class="pagination pagination-sm mb-0">
+            <li class="page-item ${currentPage === 1 ? 'disabled' : ''}"><a class="page-link shadow-none" href="javascript:void(0)" onclick="changePage(${currentPage - 1})"><i class="fas fa-chevron-left"></i></a></li>`;
+        for (let i = 1; i <= totalPages; i++) {
+            if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                html += `<li class="page-item ${i === currentPage ? 'active' : ''}"><a class="page-link shadow-none" href="javascript:void(0)" onclick="changePage(${i})">${i}</a></li>`;
+            } else if (i === currentPage - 2 || i === currentPage + 2) {
+                html += `<li class="page-item disabled"><span class="page-link shadow-none">...</span></li>`;
+            }
+        }
+        html += `<li class="page-item ${currentPage === totalPages ? 'disabled' : ''}"><a class="page-link shadow-none" href="javascript:void(0)" onclick="changePage(${currentPage + 1})"><i class="fas fa-chevron-right"></i></a></li></ul>`;
+        
+        top.append(html);
+        bottom.append(`<div class="d-flex justify-content-between align-items-center">
+            <span class="small text-secondary">แสดง ${((currentPage-1)*itemsPerPage)+1} - ${Math.min(currentPage*itemsPerPage, totalItems)} จาก ${totalItems} รายการ</span>${html}</div>`);
+    }
+
+    window.changePage = function(p) { 
+        currentPage = p; 
+        renderUserTable(); 
+        window.scrollTo({ top: 0, behavior: 'smooth' }); 
+    };
+
+    function showDeleteConfirm(id, name) {
+        $('#deleteUserName').text(name); $('#confirmDeleteUserBtn').data('user-id', id);
+        new bootstrap.Modal(document.getElementById('deleteConfirmModal')).show();
+    }
+
+    function showToast(msg, type = 'success') {
+        const id = 't-' + Date.now();
+        const html = `<div class="toast show border-0 mb-2 shadow" id="${id}" role="alert">
+            <div class="toast-header text-bg-${type} text-white">
+                <strong class="me-auto"><i class="fas fa-info-circle me-2"></i>ระบบ</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body">${msg}</div>
+        </div>`;
+        if (!$('.toast-container').length) $('body').append('<div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 9999"></div>');
+        $('.toast-container').append(html);
+        setTimeout(() => $(`#${id}`).fadeOut(() => $(`#${id}`).remove()), 4000);
+    }
+</script>
+{% endblock %}

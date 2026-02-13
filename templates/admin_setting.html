@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}การตั้งค่าระบบ (Admin){% endblock %}
+
+{% block content %}
+<style>
+    /* 🛑 Layout */
+    #mainContentArea {
+        min-height: calc(100vh - 150px); 
+        display: flex;
+        flex-direction: column;
+        justify-content: center; 
+        align-items: center; 
+        padding: 20px;
+    }
+
+    /* 🎨 Info Cards Styling */
+    .info-card {
+        padding: 25px 15px; 
+        min-height: 180px; 
+        border-radius: 15px;
+        background-color: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color-translucent);
+        transition: all 0.3s ease-in-out;
+        cursor: pointer;
+        height: 100%; 
+        user-select: none; 
+        text-decoration: none; /* ล้างขีดเส้นใต้ของ <a> */
+        display: block;
+    }
+
+    .info-card:hover {
+        transform: translateY(-8px); 
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+        border-color: var(--bs-primary);
+    }
+
+    .info-icon { 
+        font-size: 3.5rem; 
+        margin-bottom: 15px; 
+        display: block;
+    }
+    
+    .card-title-text { 
+        font-weight: 700; 
+        font-size: 1.25rem; 
+        color: var(--bs-body-color); 
+        display: block;
+    }
+
+    .card-description {
+        font-size: 0.9rem;
+        color: var(--bs-secondary-color);
+        margin-top: 8px;
+        display: block;
+    }
+
+    /* Animation สำหรับโหลดหน้า */
+    .fade-in-up {
+        animation: fadeInUp 0.6s ease-out both;
+    }
+
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+
+{% if session.role != 3 %}
+<div class="alert alert-danger text-center py-3 shadow-sm m-5">
+    <i class="fas fa-exclamation-circle me-2"></i> ❌ ไม่มีสิทธิ์เข้าถึงหน้านี้
+</div>
+{% else %}
+
+<div id="mainContentArea">
+    <div class="text-center mb-5 fade-in-up">
+        <h2 class="fw-bold">Admin Settings</h2>
+        <p class="text-muted">เลือกหัวข้อที่ต้องการจัดการระบบ</p>
+    </div>
+
+    <div class="row g-4 justify-content-center w-100 fade-in-up" style="max-width: 1200px;">
+        
+ <div class="col-12 col-md-4 col-lg-2">
+            <a href="{{ url_for('admin_user_info') }}" class="info-card text-center">
+                <div class="info-icon text-primary"><i class="fas fa-id-card"></i></div>
+                <div class="card-title-text">ข้อมูล User</div>
+                <div class="small text-muted mt-1">ดูและแก้ไขพนักงาน</div>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-2">
+            <a href="{{ url_for('admin_register_page') }}" class="info-card text-center">
+                <div class="info-icon text-success"><i class="fas fa-user-plus"></i></div>
+                <span class="card-title-text">เพิ่มพนักงาน</span>
+                <span class="card-description">ลงทะเบียนพนักงานใหม่</span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-4 col-lg-2">
+            <a href="{{ url_for('admin_departments_view') }}" class="info-card text-center">
+                <div class="info-icon text-warning"><i class="fas fa-sitemap"></i></div>
+                <span class="card-title-text">แผนก</span>
+                <span class="card-description">แยกตามสังกัดองค์กร</span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-2">
+            <a href="{{ url_for('admin_asset_types') }}" class="info-card text-center">
+                <div class="info-icon text-info"><i class="fas fa-layer-group"></i></div>
+                <span class="card-title-text">ประเภท Asset</span>
+                <span class="card-description">จัดการหมวดหมู่/ประเภท</span>
+            </a>
+        </div>
+
+        <div class="col-12 col-md-6 col-lg-2">
+            <a href="{{ url_for('admin_devices') }}" class="info-card text-center">
+                <div class="info-icon text-danger"><i class="fas fa-desktop"></i></div>
+                <span class="card-title-text">ข้อมูล Asset</span>
+                <span class="card-description">รายการและสถานะอุปกรณ์</span>
+            </a>
+        </div>
+
+<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>
+
+<script>
+function showToast(msg, type = 'success') {
+    const id = 't-' + Date.now();
+    const html = `
+        <div class="toast show border-0 mb-2" id="${id}" role="alert">
+            <div class="toast-header text-bg-${type} text-white">
+                <strong class="me-auto">ระบบ</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body">${msg}</div>
+        </div>`;
+    $('.toast-container').append(html);
+    setTimeout(() => $(`#${id}`).fadeOut(() => $(`#${id}`).remove()), 4000);
+}
+</script>
+
+{% endif %}
+{% endblock %}

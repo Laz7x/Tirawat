@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}ยืมอุปกรณ์{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h3 class="text-center mb-4">ยืมอุปกรณ์: {{ asset.DeviceName if asset else 'อุปกรณ์' }}</h3>
+
+        {% if error %}
+          <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+          <div class="alert alert-success">{{ success }}</div>
+        {% endif %}
+
+        <form method="post" action="/borrow" onsubmit="return prepareItems();">
+          <input type="hidden" name="items" id="items_field">
+          <input type="hidden" name="user_id" value="{{ session.user_id }}">
+          <div class="mb-3">
+            <label class="form-label">จำนวน</label>
+            <input id="qty_field" class="form-control" name="qty" type="number" min="1" value="1" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">วันที่ยืม</label>
+            <input type="date" name="borrow_date" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">วันที่คืน</label>
+            <input type="date" name="return_date" class="form-control">
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">หมายเหตุ</label>
+            <textarea name="note" class="form-control"></textarea>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-success">ส่งคำขอยืม</button>
+            <a class="btn btn-secondary" href="/dashboard">ยกเลิก</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function prepareItems(){
+    const qty = parseInt(document.getElementById('qty_field').value||'0',10);
+    if (!qty || qty < 1) { alert('กรุณากรอกจำนวนที่ถูกต้อง'); return false; }
+    const assetId = "{{ asset.DeviceID if asset else '' }}";
+    if (!assetId) { alert('ไม่พบข้อมูลอุปกรณ์'); return false; }
+    // backend accepts items as single string "deviceId:qty"
+    document.getElementById('items_field').value = assetId + ':' + qty;
+    return true;
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="th" data-bs-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{% block title %}Borrow System{% endblock %}</title>
+
+    <!-- External CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* =======================================================
+        📌 1. UI CORE & STABILITY RESET
+        ======================================================= */
+        body {
+            font-family: 'Prompt', sans-serif;
+            transition: background-color 0.3s ease, color 0.3s ease;
+            letter-spacing: 0.015em;
+        }
+
+        /* ป้องกันอนิเมชั่นรบกวนหน้าต่าง Modal */
+        .modal.fade .modal-dialog {
+            transition: transform 0.3s ease-out;
+        }
+
+        /* =======================================================
+        📌 2. NAVBAR & SHRINK ENGINE
+        ======================================================= */
+        .custom-navbar {
+            padding-top: 0.8rem; 
+            padding-bottom: 0.8rem;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            background-color: var(--bs-body-bg);
+        }
+
+        .navbar-brand .navbar-logo {
+            max-height: 45px;
+            transition: max-height 0.3s ease;
+        }
+
+        .custom-navbar.scrolled {
+            padding-top: 0.4rem !important; 
+            padding-bottom: 0.4rem !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .custom-navbar.scrolled .navbar-brand .navbar-logo {
+            max-height: 35px;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            color: var(--bs-body-color);
+            transition: color 0.2s ease;
+            padding: 0.5rem 1rem !important;
+        }
+
+        .nav-link:hover, .nav-link.active {
+            color: var(--dash-primary, #6366f1) !important;
+        }
+
+        .profile-img {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid var(--dash-primary, #6366f1);
+        }
+
+        /* =======================================================
+        📌 3. PREMIUM DROPDOWN (จัดตัวหนังสือบรรทัดเดียว)
+        ======================================================= */
+        .dropdown-menu {
+            border-radius: 16px;
+            padding: 0.8rem;
+            border: 1px solid rgba(0,0,0,0.08);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .dropdown-header-custom {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background-color: var(--bs-tertiary-bg);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 15px; /* ระยะห่างระหว่างชื่อและ Badge */
+        }
+
+        .user-name-title {
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: var(--bs-body-color);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 140px; /* จำกัดความกว้างชื่อเพื่อป้องกัน Badge ตกบรรทัด */
+        }
+
+        .role-badge {
+            font-size: 0.65rem;
+            padding: 3px 10px;
+            border-radius: 50px;
+            font-weight: 800;
+            background-color: var(--dash-primary, #6366f1);
+            color: white;
+            white-space: nowrap;
+            flex-shrink: 0;
+            text-transform: uppercase;
+        }
+
+        .dropdown-item {
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.2s ease;
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* =======================================================
+        📌 4. SELECT2 COMPACT REFINEMENT (SAFE VERSION)
+        ======================================================= */
+        /* แก้ไขให้กะทัดรัดแต่ไม่กระทบ Modal อื่น */
+        .select2-container--bootstrap-5 .select2-selection {
+            min-height: 40px !important;
+            height: 40px !important;
+            display: flex !important;
+            align-items: center !important;
+            border-radius: 10px !important;
+            border: 1px solid var(--bs-border-color) !important;
+        }
+
+        .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+            padding-left: 12px !important;
+            font-size: 0.9rem;
+        }
+
+        /* =======================================================
+        📌 5. MOBILE ADAPTIVE (ชิดซ้าย)
+        ======================================================= */
+        @media (max-width: 991.98px) {
+            .navbar-collapse {
+                text-align: left !important;
+                padding: 1rem 0;
+            }
+            .navbar-nav .nav-item {
+                margin: 2px 0;
+                width: 100%;
+            }
+            .dropdown-menu-end {
+                right: auto !important;
+                left: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body data-bs-theme="light">
+
+{% if session.full_name %}
+<nav class="navbar navbar-expand-lg custom-navbar sticky-top">
+    <div class="container-fluid px-md-5 px-3"> 
+        <a class="navbar-brand d-flex align-items-center" href="/dashboard">
+            <img src="{{ url_for('static', filename='images/logo1.png') }}" alt="Logo" class="navbar-logo">
+        </a>
+        
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav ms-auto align-items-center"> 
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/dashboard' %}active{% endif %}" href="/dashboard">หน้าหลัก</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if request.path == '/history' %}active{% endif %}" href="/history">ประวัติ</a>
+                </li>
+                
+                {% if session.role == 3 %}
+                <li class="nav-item">
+                    <a class="nav-link {% if '/admin/devices' in request.path %}active{% endif %}" href="/admin/devices">คลังพัสดุ</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link {% if '/admin/settings' in request.path %}active{% endif %}" href="/admin/settings">การตั้งค่า</a>
+                </li>
+                {% endif %}
+                
+                <!-- Profile Dropdown -->
+                <li class="nav-item dropdown ms-lg-3">
+                    <a class="nav-link dropdown-toggle d-flex align-items-center gap-2 px-2 py-1 rounded-pill" href="#" role="button" data-bs-toggle="dropdown">
+                        <img src="{{ url_for('static', filename='images/profile.png') }}" alt="User" class="profile-img">
+                        <span class="d-lg-none fw-semibold">{{ session.full_name }}</span>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end border-0 shadow-lg">
+                        <li class="dropdown-header-custom">
+                            <span class="user-name-title" title="{{ session.full_name }}">{{ session.full_name }}</span>
+                            <span class="role-badge">
+                                {% if session.role == 1 %}User{% elif session.role == 2 %}HR{% elif session.role == 3 %}Admin{% endif %}
+                            </span>
+                        </li>
+                        
+                        <li><a class="dropdown-item" href="/profile">
+                            <i class="fas fa-user-circle text-primary"></i> ข้อมูลส่วนตัว
+                        </a></li>
+
+                        <li>
+                            <button id="theme-toggle" class="dropdown-item justify-content-between">
+                                <span><i class="fas fa-moon" id="theme-icon"></i> โหมดการแสดงผล</span>
+                                <small class="badge bg-secondary-subtle text-secondary rounded-pill" id="theme-text">Light</small>
+                            </button>
+                        </li>
+
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item text-danger fw-bold" href="/logout">
+                            <i class="fas fa-sign-out-alt"></i> ออกจากระบบ
+                        </a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+{% endif %}
+
+<!-- Flash Messaging (Toasts) -->
+<div aria-live="polite" aria-atomic="true" class="position-relative">
+    <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080; margin-top: 60px;">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="toast border-0 shadow animate__animated animate__fadeInRight" role="alert" data-bs-delay="5000">
+                        <div class="toast-header {% if category == 'success' %}bg-success{% else %}bg-danger{% endif %} text-white">
+                            <i class="fas {% if category == 'success' %}fa-check-circle{% else %}fa-exclamation-circle{% endif %} me-2"></i>
+                            <strong class="me-auto">ระบบแจ้งเตือน</strong>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                        </div>
+                        <div class="toast-body">
+                            {{ message | safe }}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+    </div>
+</div>
+
+<!-- Main Body -->
+<div class="container mt-4">
+    {% block content %}{% endblock %}
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    /**
+     * 🚀 THEME MANAGER (STABLE EDITION)
+     * จัดการเปลี่ยนโหมดมืด/สว่างแบบเสถียร ไม่กระทบ Script อื่น
+     */
+    const ThemeManager = {
+        init: function() {
+            const saved = localStorage.getItem('theme') || 
+                         (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            this.apply(saved);
+            this.bindEvents();
+        },
+        apply: function(theme) {
+            document.documentElement.setAttribute('data-bs-theme', theme);
+            document.body.setAttribute('data-bs-theme', theme);
+            localStorage.setItem('theme', theme);
+            
+            const icon = document.getElementById('theme-icon');
+            const text = document.getElementById('theme-text');
+            if (icon) icon.className = (theme === 'dark') ? 'fas fa-sun text-warning' : 'fas fa-moon text-primary';
+            if (text) text.innerText = theme.charAt(0).toUpperCase() + theme.slice(1);
+        },
+        toggle: function() {
+            const current = document.documentElement.getAttribute('data-bs-theme');
+            this.apply(current === 'dark' ? 'light' : 'dark');
+        },
+        bindEvents: function() {
+            const btn = document.getElementById('theme-toggle');
+            if (btn) {
+                btn.addEventListener('click', (e) => {
+                    // ไม่ใช้ stopPropagation เพื่อให้ Dropdown ปิดตามปกติของ Bootstrap
+                    this.toggle();
+                });
+            }
+        }
+    };
+
+    /**
+     * 🚀 NAVBAR MANAGER
+     */
+    const NavbarManager = {
+        init: function() {
+            window.addEventListener('scroll', () => {
+                const nav = document.querySelector('.custom-navbar');
+                if (nav) {
+                    if (window.scrollY > 50) nav.classList.add('scrolled');
+                    else nav.classList.remove('scrolled');
+                }
+            });
+        }
+    };
+
+    /**
+     * 🚀 TOAST INITIALIZER
+     */
+    const ToastManager = {
+        init: function() {
+            const toasts = document.querySelectorAll('.toast');
+            toasts.forEach(el => new bootstrap.Toast(el).show());
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', () => {
+        ThemeManager.init();
+        NavbarManager.init();
+        ToastManager.init();
+    });
+
+    /**
+     * Global Helper: showToast (เรียกใช้จากหน้าอื่นได้)
+     */
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+        const id = 't-' + Date.now();
+        const html = `
+            <div id="${id}" class="toast border-0 shadow-lg animate__animated animate__fadeInRight" role="alert">
+                <div class="toast-header ${type === 'success' ? 'bg-success' : 'bg-danger'} text-white">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'} me-2"></i>
+                    <strong class="me-auto">แจ้งเตือน</strong>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast"></button>
+                </div>
+                <div class="toast-body">${message}</div>
+            </div>`;
+        container.insertAdjacentHTML('beforeend', html);
+        const el = document.getElementById(id);
+        new bootstrap.Toast(el, { delay: 4000 }).show();
+        el.addEventListener('hidden.bs.toast', () => el.remove());
+    }
+</script>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.min.js"></script>
+</body>
+</html>

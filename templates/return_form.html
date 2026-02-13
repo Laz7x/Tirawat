@@ -1,0 +1,30 @@
+<!-- ...existing code... -->
+{% extends "base.html" %}
+{% block title %}คืนอุปกรณ์{% endblock %}
+
+{% block content %}
+<h3>คืนอุปกรณ์</h3>
+
+<form method="post" action="/return">
+  <input type="hidden" name="borrow_history_id" value="{{ borrow.BorrowHistoryID if borrow else '' }}">
+  <input type="hidden" name="device_id" value="{{ borrow.DeviceID if borrow else '' }}">
+
+  <div class="mb-3">
+    <label>สภาพอุปกรณ์</label>
+    <select class="form-select" name="condition" required>
+      <option value="ปกติ">ปกติ</option>
+      <option value="เสียหาย">เสียหาย</option>
+    </select>
+  </div>
+
+  <div class="mb-3">
+    <label>หมายเหตุ</label>
+    <textarea class="form-control" name="remark"></textarea>
+  </div>
+
+  <div class="d-grid gap-2">
+    <button type="submit" class="btn btn-primary">ส่งคำขอคืน</button>
+    <a class="btn btn-secondary" href="/history">ยกเลิก</a>
+  </div>
+</form>
+{% endblock %}
